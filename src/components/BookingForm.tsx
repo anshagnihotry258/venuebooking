@@ -52,10 +52,7 @@ export function BookingForm({
   embedded?: boolean;
 }) {
   const { data: venues = [] } = useVenues();
-  const { data: organizations = [] } = useOrganizations();
-  const organization = organizations.find((org) => org.id === organizationId);
-  const restrictedVenueCodes = new Set(["L1", "L2", "L3", "L8", "L9"]);
-  const visibleVenues = venues.filter((venue) => !restrictedVenueCodes.has(venue.code) || organization?.abbreviation === "NCC" || organization?.abbreviation === "NSS");
+  const visibleVenues = venues;
   const queryClient = useQueryClient();
   const create = useServerFn(createBookingFn);
   const update = useServerFn(updateBookingFn);
