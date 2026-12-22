@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { SplitPane } from "@/components/SplitPane";
 import { ADMIN_CONTACT_TEXT } from "@/lib/campus";
 import { PaperViewer } from "./PaperViewer";
 import { SanctionForm } from "./SanctionForm";
@@ -93,29 +94,34 @@ export function SanctionPage() {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-col gap-3 rounded-lg bg-gray-100 p-2 lg:h-[calc(100vh-140px)] lg:flex-row">
-        {/* Sanction Form (Scrollable, exact Cha-Ching WYSIWYG layout) */}
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-gray-300 bg-white p-6 shadow-2xl sm:p-10">
-          <SanctionForm
-            formData={formData}
-            onFormDataChange={handleFormDataChange}
-            onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
-          />
-        </div>
-
-        {/* PDF View (Independent Scroll, clean PaperViewer) */}
-        <div className="flex min-h-[520px] flex-1 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg lg:min-h-0">
-          {pdfUrl ? (
-            <PaperViewer url={pdfUrl} />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <div className="animate-pulse text-sm text-gray-500">
-                Generating PDF Preview...
-              </div>
+      <div className="rounded-lg bg-gray-100 p-2 dark:bg-muted/40 lg:h-[calc(100vh-145px)]">
+        <SplitPane
+          initialLeftPercent={50}
+          className="h-full"
+          left={
+            <div className="h-full min-h-0 overflow-y-auto rounded-lg border border-gray-300 bg-white p-5 shadow-lg sm:p-8">
+              <SanctionForm
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+                onSubmit={handleSubmit}
+                isSubmitting={isSubmitting}
+              />
             </div>
-          )}
-        </div>
+          }
+          right={
+            <div className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg lg:min-h-0">
+              {pdfUrl ? (
+                <PaperViewer url={pdfUrl} />
+              ) : (
+                <div className="flex h-full items-center justify-center">
+                  <div className="animate-pulse text-sm text-gray-500">
+                    Generating PDF Preview...
+                  </div>
+                </div>
+              )}
+            </div>
+          }
+        />
       </div>
 
       <p className="text-center text-xs text-muted-foreground">{ADMIN_CONTACT_TEXT}</p>

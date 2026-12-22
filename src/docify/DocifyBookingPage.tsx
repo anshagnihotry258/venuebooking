@@ -15,6 +15,7 @@ import {
   BookingConfirmation,
   type ConfirmedBooking,
 } from "@/components/BookingConfirmation";
+import { SplitPane } from "@/components/SplitPane";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -553,10 +554,13 @@ export function DocifyBookingPage({
           </div>
         </div>
 
-        {/* Main Side-by-Side Workspace */}
-        <div className="flex flex-col gap-4 rounded-lg bg-muted/50 p-2 lg:flex-row lg:min-h-[calc(100vh-210px)]">
-          {/* Left Panel: Form */}
-          <div className="flex-1 overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-md sm:p-6">
+        {/* Main Side-by-Side Workspace (50/50 + draggable middle slider) */}
+        <div className="rounded-lg bg-muted/50 p-2 lg:h-[calc(100vh-210px)]">
+          <SplitPane
+            initialLeftPercent={50}
+            className="h-full"
+            left={
+              <div className="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-md sm:p-6">
             {documentType === "Letter" ? (
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -1020,20 +1024,22 @@ export function DocifyBookingPage({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Right Panel: Live White-Paper PDF Preview */}
-          <div className="flex min-h-[540px] flex-1 flex-col overflow-hidden rounded-lg border border-border bg-white shadow-md lg:min-h-0">
-            {pdfUrl ? (
-              <PaperViewer url={pdfUrl} />
-            ) : (
-              <div className="flex h-full min-h-[480px] items-center justify-center">
-                <div className="animate-pulse text-sm text-gray-500">
-                  Generating PDF Preview...
-                </div>
               </div>
-            )}
-          </div>
+            }
+            right={
+              <div className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-lg border border-border bg-white shadow-md lg:min-h-0">
+                {pdfUrl ? (
+                  <PaperViewer url={pdfUrl} />
+                ) : (
+                  <div className="flex h-full min-h-[480px] items-center justify-center">
+                    <div className="animate-pulse text-sm text-gray-500">
+                      Generating PDF Preview...
+                    </div>
+                  </div>
+                )}
+              </div>
+            }
+          />
         </div>
 
         <BookingConfirmation

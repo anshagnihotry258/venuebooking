@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, Menu } from "lucide-react";
 import { useState } from "react";
@@ -39,8 +39,12 @@ const NAV: NavItem[] = [
 function AppShell() {
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const isWidePage =
+    location.pathname.startsWith("/sanction") ||
+    location.pathname.startsWith("/book");
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -138,7 +142,12 @@ function AppShell() {
 
       <StatusBar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main
+        className={cn(
+          "mx-auto w-full flex-1",
+          isWidePage ? "max-w-none px-3 py-3" : "max-w-6xl px-4 py-6",
+        )}
+      >
         <Outlet />
       </main>
 
