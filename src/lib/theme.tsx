@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Palette, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "emerald";
 
+const THEME_ORDER: Theme[] = ["light", "dark", "emerald"];
 const STORAGE_KEY = "pec-roombooking-theme";
 
 type ThemeContextValue = {
@@ -14,11 +15,17 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function applyThemeClasses(theme: Theme) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark" || theme === "emerald");
+  root.classList.toggle("theme-emerald", theme === "emerald");
+}
+
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === "dark" || stored === "light") return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  if (stored === "light" || stored === "dark" || stored === "emerald") return stored;
+  return "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -27,19 +34,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const initial = getInitialTheme();
     setThemeState(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    applyThemeClasses(initial);
   }, []);
 
   function setTheme(next: Theme) {
     setThemeState(next);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(STORAGE_KEY, next);
-      document.documentElement.classList.toggle("dark", next === "dark");
+      applyThemeClasses(next);
     }
   }
 
   function toggleTheme() {
-    setTheme(theme === "dark" ? "light" : "dark");
+    const idx = THEME_ORDER.indexOf(theme);
+    const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length] ?? "light";
+    setTheme(next);
   }
 
   return (
@@ -55,8 +64,17 @@ export function useTheme() {
   return ctx;
 }
 
+const THEME_META: Record<Theme, { label: string; nextLabel: string }> = {
+  light: { label: "Default", nextLabel: "Dark mode" },
+  dark: { label: "Dark", nextLabel: "Graphite Emerald" },
+  emerald: { label: "Graphite Emerald", nextLabel: "Default" },
+};
+
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme();
+  const meta = THEME_META[theme];
+  const tip = `Theme: ${meta.label} — Click for ${meta.nextLabel}`;
+
   return (
     <Button
       type="button"
@@ -64,10 +82,16 @@ export function ThemeToggle({ className }: { className?: string }) {
       variant="ghost"
       onClick={toggleTheme}
       className={className}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={tip}
+      title={tip}
     >
-      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {theme === "light" ? (
+        <Moon className="size-4" />
+      ) : theme === "dark" ? (
+        <Palette className="size-4" />
+      ) : (
+        <Sun className="size-4" />
+      )}
     </Button>
   );
 }
