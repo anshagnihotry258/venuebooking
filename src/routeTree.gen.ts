@@ -16,6 +16,7 @@ import { Route as AuthenticatedAllBookingsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAvailabilityRouteImport } from './routes/_authenticated/availability'
 import { Route as AuthenticatedBookRouteImport } from './routes/_authenticated/book'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
+import { Route as AuthenticatedClubStatusRouteImport } from './routes/_authenticated/club-status'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedMyBookingsRouteImport } from './routes/_authenticated/my-bookings'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -57,6 +58,11 @@ const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedClubStatusRoute = AuthenticatedClubStatusRouteImport.update({
+  id: '/club-status',
+  path: '/club-status',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/book': typeof AuthenticatedBookRoute
   '/calendar': typeof AuthenticatedCalendarRoute
+  '/club-status': typeof AuthenticatedClubStatusRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/my-bookings': typeof AuthenticatedMyBookingsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/book': typeof AuthenticatedBookRoute
   '/calendar': typeof AuthenticatedCalendarRoute
+  '/club-status': typeof AuthenticatedClubStatusRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/my-bookings': typeof AuthenticatedMyBookingsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/_authenticated/availability': typeof AuthenticatedAvailabilityRoute
   '/_authenticated/book': typeof AuthenticatedBookRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
+  '/_authenticated/club-status': typeof AuthenticatedClubStatusRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/my-bookings': typeof AuthenticatedMyBookingsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/availability'
     | '/book'
     | '/calendar'
+    | '/club-status'
     | '/dashboard'
     | '/my-bookings'
     | '/reports'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/availability'
     | '/book'
     | '/calendar'
+    | '/club-status'
     | '/dashboard'
     | '/my-bookings'
     | '/reports'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_authenticated/availability'
     | '/_authenticated/book'
     | '/_authenticated/calendar'
+    | '/_authenticated/club-status'
     | '/_authenticated/dashboard'
     | '/_authenticated/my-bookings'
     | '/_authenticated/reports'
@@ -212,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCalendarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/club-status': {
+      id: '/_authenticated/club-status'
+      path: '/club-status'
+      fullPath: '/club-status'
+      preLoaderRoute: typeof AuthenticatedClubStatusRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -249,6 +268,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAvailabilityRoute: typeof AuthenticatedAvailabilityRoute
   AuthenticatedBookRoute: typeof AuthenticatedBookRoute
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
+  AuthenticatedClubStatusRoute: typeof AuthenticatedClubStatusRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedMyBookingsRoute: typeof AuthenticatedMyBookingsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -261,6 +281,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAvailabilityRoute: AuthenticatedAvailabilityRoute,
   AuthenticatedBookRoute: AuthenticatedBookRoute,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
+  AuthenticatedClubStatusRoute: AuthenticatedClubStatusRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedMyBookingsRoute: AuthenticatedMyBookingsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,

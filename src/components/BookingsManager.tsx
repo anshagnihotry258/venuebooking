@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -466,6 +467,30 @@ export function BookingsManager({
                         onClick={() => setDetail(b)}
                       >
                         View
+                      </Button>
+
+                      <Button size="sm" variant="outline" asChild>
+                        <Link
+                          to="/sanction"
+                          search={{
+                            bookingId: b.id,
+                            clubName: b.organizations?.name,
+                            eventName: b.purpose,
+                            eventDate: formatGroupDateLabel(group),
+                            venues: group.venueCodes.join(", "),
+                            time:
+                              group.isMultiDay && !group.sameTiming
+                                ? group.bookings
+                                    .map(
+                                      (d) =>
+                                        `${formatDate(d.date)}: ${formatRange(d.start_time, d.end_time)}`,
+                                    )
+                                    .join("; ")
+                                : formatRange(b.start_time, b.end_time),
+                          }}
+                        >
+                          Sanction
+                        </Link>
                       </Button>
 
                       {group.requiresReport && rep ? (

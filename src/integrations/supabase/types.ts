@@ -54,6 +54,7 @@ export type Database = {
           id: string
           notes: string | null
           organization_id: string
+          permission_pdf_path: string | null
           permission_signed: boolean
           purpose: string
           requires_report: boolean
@@ -70,6 +71,7 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id: string
+          permission_pdf_path?: string | null
           permission_signed?: boolean
           purpose: string
           requires_report?: boolean
@@ -86,6 +88,7 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id?: string
+          permission_pdf_path?: string | null
           permission_signed?: boolean
           purpose?: string
           requires_report?: boolean
@@ -252,6 +255,87 @@ export type Database = {
         }
         Relationships: []
       }
+      sanctions: {
+        Row: {
+          advance_amount: string
+          booking_group_id: string | null
+          booking_id: string | null
+          club_name: string
+          created_at: string
+          details_signed: string
+          event_date: string
+          event_description: string
+          event_name: string
+          expenditure_items: Json
+          fund_source: string
+          id: string
+          organization_id: string | null
+          recipient_name: string
+          status: string
+          time_text: string
+          total_amount: number
+          updated_at: string
+          venues: string
+        }
+        Insert: {
+          advance_amount?: string
+          booking_group_id?: string | null
+          booking_id?: string | null
+          club_name?: string
+          created_at?: string
+          details_signed?: string
+          event_date?: string
+          event_description?: string
+          event_name?: string
+          expenditure_items?: Json
+          fund_source?: string
+          id?: string
+          organization_id?: string | null
+          recipient_name?: string
+          status?: string
+          time_text?: string
+          total_amount?: number
+          updated_at?: string
+          venues?: string
+        }
+        Update: {
+          advance_amount?: string
+          booking_group_id?: string | null
+          booking_id?: string | null
+          club_name?: string
+          created_at?: string
+          details_signed?: string
+          event_date?: string
+          event_description?: string
+          event_name?: string
+          expenditure_items?: Json
+          fund_source?: string
+          id?: string
+          organization_id?: string | null
+          recipient_name?: string
+          status?: string
+          time_text?: string
+          total_amount?: number
+          updated_at?: string
+          venues?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sanctions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sanctions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -302,6 +386,7 @@ export type Database = {
       }
       venues: {
         Row: {
+          booking_enabled: boolean
           code: string
           id: string
           label: string
@@ -309,6 +394,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          booking_enabled?: boolean
           code: string
           id?: string
           label: string
@@ -316,6 +402,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          booking_enabled?: boolean
           code?: string
           id?: string
           label?: string
@@ -365,6 +452,20 @@ export type Database = {
           _admin_notes?: string | null
           _decision: string
           _report_id: string
+        }
+        Returns: Json
+      }
+      attach_permission_pdf: {
+        Args: {
+          _booking_id: string
+          _pdf_path: string
+        }
+        Returns: Json
+      }
+      set_venue_booking_enabled: {
+        Args: {
+          _enabled: boolean
+          _venue_id: string
         }
         Returns: Json
       }

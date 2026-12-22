@@ -42,11 +42,13 @@ import {
   type Purpose,
 } from "@/lib/campus";
 import {
+  attachPermissionPdfFn,
   checkBookingConflictsFn,
   createBookingFn,
   type Conflict,
 } from "@/lib/booking.functions";
-import { useOrganizations, useVenues } from "@/lib/data";
+import { uploadReportFile, useOrganizations, useVenues } from "@/lib/data";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { PaperViewer } from "@/sanction/PaperViewer";
 import {
@@ -74,11 +76,14 @@ export function DocifyBookingPage({
     venueIds?: string[];
   };
 }) {
+  const { data: session } = useSession();
   const { data: venues = [] } = useVenues();
   const { data: orgs = [] } = useOrganizations();
   const queryClient = useQueryClient();
   const createBooking = useServerFn(createBookingFn);
   const checkConflicts = useServerFn(checkBookingConflictsFn);
+  const attachPdf = useServerFn(attachPermissionPdfFn);
+  const isAdmin = Boolean(session?.isAdmin);
 
   const selectedOrg = orgs.find((o) => o.id === organizationId);
   const auditoriumVenue = useMemo(
@@ -344,9 +349,25 @@ export function DocifyBookingPage({
     }
 
     const isRange = Boolean(endDate && endDate > date);
+    if (!isAdmin && date < todayISO()) {
+      toast.error(`Cannot book a venue for a past date. ${ADMIN_CONTACT_TEXT}.`);
+      return;
+    }
     if (endDate && endDate < date) {
       toast.error("End date must be on or after the start date.");
       return;
+    }
+
+    if (!isAdmin) {
+      const disabled = venues
+        .filter((v) => effectiveVenueIds.includes(v.id) && v.booking_enabled === false)
+        .map((v) => v.code);
+      if (disabled.length > 0) {
+        toast.error(
+          `Booking is currently disabled by Admin for: ${disabled.join(", ")}. ${ADMIN_CONTACT_TEXT}.`,
+        );
+        return;
+      }
     }
 
     const dates = isRange ? datesInRange(date, endDate) : [date];
@@ -426,8 +447,37 @@ export function DocifyBookingPage({
           if (!firstId) firstId = result.booking_id ?? "";
         }
 
+        const pdfBlob = await generatePdfBlob();
+        if (firstId) {
+          try {
+            const safeEvent = (eventName || documentType)
+              .trim()
+              .replace(/[^a-zA-Z0-9_-]+/g, "_");
+            const path = await uploadReportFile(
+              organizationId,
+              firstId,
+              "permissions",
+              pdfBlob,
+              `${safeEvent}_${documentType}.pdf`,
+            );
+            await attachPdf({ data: { bookingId: firstId, pdfPath: path } });
+          } catch (attachErr) {
+            console.warn("Could not auto-attach permission PDF:", attachErr);
+          }
+        }
+
         if (mode === "both") {
-          await downloadCurrentPdf();
+          const dlUrl = URL.createObjectURL(pdfBlob);
+          const a = document.createElement("a");
+          a.href = dlUrl;
+          const safeEvent = (eventName || documentType)
+            .trim()
+            .replace(/[^a-zA-Z0-9_-]+/g, "_");
+          a.download = `${safeEvent}_${documentType}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(dlUrl);
         }
 
         await queryClient.invalidateQueries({ queryKey: ["bookings"] });
@@ -439,6 +489,8 @@ export function DocifyBookingPage({
 
         setConfirmed({
           reference: firstId.slice(0, 8).toUpperCase(),
+          bookingId: firstId,
+          clubName: society || selectedOrg?.name || "",
           purpose: eventName.trim() as Purpose,
           date,
           endDate,
@@ -485,8 +537,38 @@ export function DocifyBookingPage({
         return;
       }
 
+      const singlePdfBlob = await generatePdfBlob();
+      const createdId = result.booking_id ?? "";
+      if (createdId) {
+        try {
+          const safeEvent = (eventName || documentType)
+            .trim()
+            .replace(/[^a-zA-Z0-9_-]+/g, "_");
+          const path = await uploadReportFile(
+            organizationId,
+            createdId,
+            "permissions",
+            singlePdfBlob,
+            `${safeEvent}_${documentType}.pdf`,
+          );
+          await attachPdf({ data: { bookingId: createdId, pdfPath: path } });
+        } catch (attachErr) {
+          console.warn("Could not auto-attach permission PDF:", attachErr);
+        }
+      }
+
       if (mode === "both") {
-        await downloadCurrentPdf();
+        const dlUrl = URL.createObjectURL(singlePdfBlob);
+        const a = document.createElement("a");
+        a.href = dlUrl;
+        const safeEvent = (eventName || documentType)
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]+/g, "_");
+        a.download = `${safeEvent}_${documentType}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(dlUrl);
       }
 
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
@@ -497,7 +579,9 @@ export function DocifyBookingPage({
       );
 
       setConfirmed({
-        reference: (result.booking_id ?? "").slice(0, 8).toUpperCase(),
+        reference: createdId.slice(0, 8).toUpperCase(),
+        bookingId: createdId,
+        clubName: society || selectedOrg?.name || "",
         purpose: eventName.trim() as Purpose,
         date,
         start,
@@ -738,6 +822,7 @@ export function DocifyBookingPage({
                     <Input
                       id="doc-date"
                       type="date"
+                      {...(!isAdmin ? { min: todayISO() } : {})}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
@@ -866,17 +951,26 @@ export function DocifyBookingPage({
                     <div className="flex flex-wrap gap-1.5 rounded-md border border-border bg-muted/40 p-2.5">
                       {venues.map((venue) => {
                         const selected = venueIds.includes(venue.id);
+                        const closedForClubs = venue.booking_enabled === false && !isAdmin;
                         return (
                           <button
                             type="button"
                             key={venue.id}
+                            disabled={closedForClubs}
+                            title={
+                              closedForClubs
+                                ? `${venue.code} is currently closed for booking by Admin.`
+                                : undefined
+                            }
                             onClick={() => toggleVenue(venue.id)}
                             aria-pressed={selected}
                             className={cn(
                               "rounded border px-2.5 py-1 text-xs font-medium transition-colors",
-                              selected
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-card text-foreground hover:bg-secondary",
+                              closedForClubs
+                                ? "cursor-not-allowed border-border bg-muted text-muted-foreground line-through opacity-60"
+                                : selected
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-card text-foreground hover:bg-secondary",
                             )}
                           >
                             {venue.code}

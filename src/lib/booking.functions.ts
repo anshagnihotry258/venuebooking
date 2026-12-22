@@ -227,3 +227,108 @@ export const reviewEventReportFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return result as unknown as { ok: boolean; status: string };
   });
+
+export const setVenueBookingEnabledFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { venueId: string; enabled: boolean }) => input)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("set_venue_booking_enabled", {
+      _venue_id: data.venueId,
+      _enabled: data.enabled,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const attachPermissionPdfFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { bookingId: string; pdfPath: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("attach_permission_pdf", {
+      _booking_id: data.bookingId,
+      _pdf_path: data.pdfPath,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const saveSanctionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    (input: {
+      id?: string | null;
+      organizationId: string | null;
+      bookingId?: string | null;
+      bookingGroupId?: string | null;
+      clubName: string;
+      eventName: string;
+      eventDate: string;
+      venues: string;
+      timeText: string;
+      eventDescription: string;
+      detailsSigned: "YES" | "NO";
+      expenditureItems: {
+        id: string;
+        description: string;
+        quantity: number;
+        cost: number;
+        justification: string;
+      }[];
+      totalAmount: number;
+      fundSource: string;
+      advanceAmount: string;
+      recipientName: string;
+      status: "draft" | "saved";
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const payload = {
+      organization_id: data.organizationId,
+      booking_id: data.bookingId ?? null,
+      booking_group_id: data.bookingGroupId ?? null,
+      club_name: data.clubName,
+      event_name: data.eventName,
+      event_date: data.eventDate,
+      venues: data.venues,
+      time_text: data.timeText,
+      event_description: data.eventDescription,
+      details_signed: data.detailsSigned,
+      expenditure_items: data.expenditureItems,
+      total_amount: data.totalAmount,
+      fund_source: data.fundSource,
+      advance_amount: data.advanceAmount,
+      recipient_name: data.recipientName,
+      status: data.status,
+    };
+
+    if (data.id) {
+      const { data: updated, error } = await context.supabase
+        .from("sanctions")
+        .update(payload)
+        .eq("id", data.id)
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return { ok: true, id: updated.id };
+    }
+
+    const { data: inserted, error } = await context.supabase
+      .from("sanctions")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { ok: true, id: inserted.id };
+  });
+
+export const deleteSanctionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { sanctionId: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("sanctions")
+      .delete()
+      .eq("id", data.sanctionId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

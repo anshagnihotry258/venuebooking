@@ -56,6 +56,7 @@ function AppShell() {
   const links: NavItem[] = session?.isAdmin
     ? [
         ...NAV.filter((link) => link.to !== "/my-bookings"),
+        { to: "/club-status", label: "Club Status" },
         { to: "/all-bookings", label: "Admin Console" },
       ]
     : NAV;

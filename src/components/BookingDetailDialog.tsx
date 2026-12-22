@@ -1,13 +1,26 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ExternalLink, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { StatusBadge, PurposeBadge } from "@/components/StatusBadge";
 import { formatDate, formatRange } from "@/lib/campus";
-import { siblingBookings, useBookings, venueCodes, type BookingRow } from "@/lib/data";
+import {
+  getReportSignedUrl,
+  siblingBookings,
+  useBookings,
+  venueCodes,
+  type BookingRow,
+} from "@/lib/data";
 
 export function BookingDetailDialog({
   booking,
@@ -17,6 +30,9 @@ export function BookingDetailDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: allBookings = [] } = useBookings();
+  const [openingPdf, setOpeningPdf] = useState(false);
+  const [permPdfUrl, setPermPdfUrl] = useState<string | null>(null);
+
   const group = booking ? siblingBookings(booking, allBookings) : [];
   const isMultiDay = group.length > 1;
   const allVenues = isMultiDay
@@ -26,6 +42,44 @@ export function BookingDetailDialog({
       : [];
   const firstDay = group[0];
   const lastDay = group[group.length - 1];
+  const permPdfPath = group.find((d) => d.permission_pdf_path)?.permission_pdf_path ?? null;
+
+  useEffect(() => {
+    setPermPdfUrl(null);
+  }, [booking?.id]);
+
+  async function openPermissionPdf() {
+    if (!permPdfPath) return;
+    if (permPdfUrl) {
+      window.open(permPdfUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setOpeningPdf(true);
+    try {
+      const url = await getReportSignedUrl(permPdfPath);
+      setPermPdfUrl(url);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not open permission PDF.",
+      );
+    } finally {
+      setOpeningPdf(false);
+    }
+  }
+
+  const sanctionDateLabel =
+    isMultiDay && firstDay && lastDay
+      ? `${formatDate(firstDay.date)} – ${formatDate(lastDay.date)}`
+      : booking
+        ? formatDate(booking.date)
+        : "";
+
+  const sanctionTimeLabel = isMultiDay
+    ? group.map((d) => `${formatDate(d.date)}: ${formatRange(d.start_time, d.end_time)}`).join("; ")
+    : booking
+      ? formatRange(booking.start_time, booking.end_time)
+      : "";
 
   return (
     <Dialog open={Boolean(booking)} onOpenChange={onOpenChange}>
@@ -97,6 +151,29 @@ export function BookingDetailDialog({
                 {group.every((d) => d.permission_signed) ? "Signed & submitted" : "Pending"}
               </dd>
 
+              <dt className="text-muted-foreground">Permission PDF</dt>
+              <dd className="sm:col-span-2">
+                {permPdfPath ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={openingPdf}
+                    onClick={openPermissionPdf}
+                  >
+                    {openingPdf ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <FileText className="mr-1.5 size-3.5 text-primary" />
+                    )}
+                    Open Attached Letter PDF
+                    <ExternalLink className="ml-1.5 size-3" />
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">Not attached</span>
+                )}
+              </dd>
+
               <dt className="text-muted-foreground">Report gate</dt>
               <dd className="font-medium sm:col-span-2">
                 {group.some((d) => d.requires_report)
@@ -104,6 +181,27 @@ export function BookingDetailDialog({
                   : "Exempt (existing booking before report policy)"}
               </dd>
             </dl>
+
+            <DialogFooter className="flex-wrap gap-2 pt-2">
+              <Button variant="outline" asChild>
+                <Link
+                  to="/sanction"
+                  search={{
+                    bookingId: booking.id,
+                    clubName: booking.organizations?.name,
+                    eventName: booking.purpose,
+                    eventDate: sanctionDateLabel,
+                    venues: allVenues.join(", "),
+                    time: sanctionTimeLabel,
+                  }}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <FileSpreadsheet className="mr-1.5 size-4" />
+                  Create Sanction
+                </Link>
+              </Button>
+              <Button onClick={() => onOpenChange(false)}>Close</Button>
+            </DialogFooter>
           </>
         ) : null}
       </DialogContent>

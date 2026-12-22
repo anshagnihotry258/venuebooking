@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FileSpreadsheet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,9 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate, formatRange, type Purpose } from "@/lib/campus";
+import { useSession } from "@/lib/session";
 
 export type ConfirmedBooking = {
   reference: string;
+  bookingId?: string;
+  clubName?: string;
   purpose: Purpose;
   date: string;
   endDate?: string;
@@ -32,10 +35,25 @@ export function BookingConfirmation({
   booking: ConfirmedBooking | null;
   onClose: () => void;
 }) {
+  const { data: session } = useSession();
+
+  const dateLabel = booking
+    ? booking.endDate && booking.endDate > booking.date
+      ? `${formatDate(booking.date)} – ${formatDate(booking.endDate)}`
+      : formatDate(booking.date)
+    : "";
+
+  const timeLabel = booking
+    ? booking.timings?.length
+      ? booking.timings
+          .map((t) => `${formatDate(t.date)}: ${formatRange(t.start, t.end)}`)
+          .join("; ")
+      : formatRange(booking.start, booking.end)
+    : "";
 
   return (
     <Dialog open={Boolean(booking)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto">
         {booking ? (
           <>
             <DialogHeader>
@@ -56,7 +74,7 @@ export function BookingConfirmation({
               </dd>
 
               <dt className="text-muted-foreground">Venue(s)</dt>
-              <dd className="col-span-2 font-medium">{booking.venues}</dd>
+              <dd className="col-span-2 font-medium break-words">{booking.venues}</dd>
 
               <dt className="text-muted-foreground">
                 {booking.endDate && booking.endDate > booking.date
@@ -81,16 +99,36 @@ export function BookingConfirmation({
               </dd>
 
               <dt className="text-muted-foreground">Purpose</dt>
-              <dd className="col-span-2 font-medium">{booking?.purpose}</dd>
+              <dd className="col-span-2 font-medium break-words">{booking?.purpose}</dd>
             </dl>
 
-            <DialogFooter className="gap-2 sm:justify-between">
+            <DialogFooter className="flex-wrap gap-2 sm:justify-between">
               <Button variant="outline" onClick={onClose}>
                 Book another
               </Button>
+              <Button variant="secondary" asChild>
+                <Link
+                  to="/sanction"
+                  search={{
+                    bookingId: booking.bookingId,
+                    clubName: booking.clubName ?? session?.organization?.name,
+                    eventName: booking.purpose,
+                    eventDate: dateLabel,
+                    venues: booking.venues,
+                    time: timeLabel,
+                  }}
+                  onClick={onClose}
+                >
+                  <FileSpreadsheet className="mr-1.5 size-4" />
+                  Create Sanction
+                </Link>
+              </Button>
               <Button asChild>
-                <Link to="/my-bookings" onClick={onClose}>
-                  View my bookings
+                <Link
+                  to={session?.isAdmin ? "/all-bookings" : "/my-bookings"}
+                  onClick={onClose}
+                >
+                  {session?.isAdmin ? "Admin Console" : "View my bookings"}
                 </Link>
               </Button>
             </DialogFooter>

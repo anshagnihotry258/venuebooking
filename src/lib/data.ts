@@ -2,7 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatRange, REPORT_BUCKET, type Purpose } from "@/lib/campus";
 
-export type Venue = { id: string; code: string; label: string; sort_order: number };
+export type Venue = {
+  id: string;
+  code: string;
+  label: string;
+  sort_order: number;
+  booking_enabled?: boolean;
+};
 export type Organization = {
   id: string;
   name: string;
@@ -24,6 +30,7 @@ export type BookingRow = {
   status: "confirmed" | "cancelled";
   event_done: boolean;
   permission_signed: boolean;
+  permission_pdf_path?: string | null;
   requires_report: boolean;
   organizations: { name: string; abbreviation: string; category: string } | null;
   booking_venues: { venues: { id: string; code: string } | null }[];
@@ -60,7 +67,39 @@ export type EventReportRow = {
   } | null;
 };
 
+export type SanctionRow = {
+  id: string;
+  organization_id: string | null;
+  booking_id: string | null;
+  booking_group_id: string | null;
+  club_name: string;
+  event_name: string;
+  event_date: string;
+  venues: string;
+  time_text: string;
+  event_description: string;
+  details_signed: "YES" | "NO";
+  expenditure_items: {
+    id: string;
+    description: string;
+    quantity: number;
+    cost: number;
+    justification: string;
+  }[];
+  total_amount: number;
+  fund_source: string;
+  advance_amount: string;
+  recipient_name: string;
+  status: "draft" | "saved";
+  created_at: string;
+  updated_at: string;
+  organizations?: { name: string; abbreviation: string; category: string } | null;
+};
+
 const BOOKING_SELECT =
+  "id,organization_id,booking_group_id,purpose,date,start_time,end_time,status,event_done,permission_signed,permission_pdf_path,requires_report,organizations(name,abbreviation,category),booking_venues(venues(id,code))";
+
+const BOOKING_SELECT_FALLBACK =
   "id,organization_id,booking_group_id,purpose,date,start_time,end_time,status,event_done,permission_signed,requires_report,organizations(name,abbreviation,category),booking_venues(venues(id,code))";
 
 const REPORT_SELECT =
@@ -72,10 +111,16 @@ export function useVenues() {
     queryFn: async (): Promise<Venue[]> => {
       const { data, error } = await supabase
         .from("venues")
+        .select("id,code,label,sort_order,booking_enabled")
+        .order("sort_order");
+      if (!error) return (data ?? []) as Venue[];
+      // Fallback if booking_enabled migration hasn't been run yet
+      const fallback = await supabase
+        .from("venues")
         .select("id,code,label,sort_order")
         .order("sort_order");
-      if (error) throw error;
-      return data ?? [];
+      if (fallback.error) throw fallback.error;
+      return (fallback.data ?? []).map((v) => ({ ...v, booking_enabled: true }));
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -111,8 +156,15 @@ export function useBookings() {
         .select(BOOKING_SELECT)
         .order("date")
         .order("start_time");
-      if (error) throw error;
-      return (data ?? []) as unknown as BookingRow[];
+      if (!error) return (data ?? []) as unknown as BookingRow[];
+      // Fallback if permission_pdf_path migration hasn't been run yet
+      const fallback = await supabase
+        .from("bookings")
+        .select(BOOKING_SELECT_FALLBACK)
+        .order("date")
+        .order("start_time");
+      if (fallback.error) throw fallback.error;
+      return (fallback.data ?? []) as unknown as BookingRow[];
     },
     staleTime: 0,
     refetchOnMount: "always",
@@ -130,6 +182,34 @@ export function useEventReports() {
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as EventReportRow[];
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useSanctions() {
+  return useQuery({
+    queryKey: ["sanctions"],
+    queryFn: async (): Promise<SanctionRow[]> => {
+      const { data, error } = await supabase
+        .from("sanctions")
+        .select(
+          "id,organization_id,booking_id,booking_group_id,club_name,event_name,event_date,venues,time_text,event_description,details_signed,expenditure_items,total_amount,fund_source,advance_amount,recipient_name,status,created_at,updated_at,organizations(name,abbreviation,category)",
+        )
+        .order("updated_at", { ascending: false });
+      if (error) {
+        // Gracefully return empty if sanctions table migration hasn't been run yet
+        return [];
+      }
+      return (data ?? []).map((row) => ({
+        ...row,
+        total_amount: Number(row.total_amount ?? 0),
+        expenditure_items: Array.isArray(row.expenditure_items)
+          ? (row.expenditure_items as SanctionRow["expenditure_items"])
+          : [],
+      })) as unknown as SanctionRow[];
     },
     staleTime: 0,
     refetchOnMount: "always",
@@ -264,14 +344,16 @@ export async function getReportSignedUrl(path: string, expiresInSeconds = 3600):
 export async function uploadReportFile(
   organizationId: string,
   bookingId: string,
-  folder: "pdf" | "images" | "sanction",
-  file: File,
+  folder: "pdf" | "images" | "sanction" | "permissions",
+  file: File | Blob,
+  fileName = "file.pdf",
 ): Promise<string> {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const rawName = file instanceof File ? file.name : fileName;
+  const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${organizationId}/${bookingId}/${folder}/${Date.now()}-${safeName}`;
   const { error } = await supabase.storage.from(REPORT_BUCKET).upload(path, file, {
     upsert: true,
-    contentType: file.type || undefined,
+    contentType: file.type || (rawName.endsWith(".pdf") ? "application/pdf" : undefined),
   });
   if (error) throw new Error(error.message);
   return path;

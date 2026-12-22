@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatRange, todayISO } from "@/lib/campus";
 import { useBookings, useVenues, venueCodes, type BookingRow } from "@/lib/data";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/availability")({
@@ -36,6 +37,7 @@ function overlaps(booking: BookingRow, start: string, end: string) {
 
 function AvailabilityPage() {
   const navigate = useNavigate();
+  const { data: session } = useSession();
   const { data: venues = [] } = useVenues();
   const { data: bookings = [], isLoading } = useBookings();
 
@@ -133,7 +135,8 @@ function AvailabilityPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map(({ venue, clashes, rest }) => {
-                  const free = clashes.length === 0;
+                  const disabledByAdmin = venue.booking_enabled === false && !session?.isAdmin;
+                  const free = clashes.length === 0 && !disabledByAdmin;
                   return (
                     <div
                       key={venue.id}
@@ -152,9 +155,11 @@ function AvailabilityPage() {
                       }
                       className={cn(
                         "flex flex-col justify-between rounded-md border p-3 transition-colors",
-                        free
-                          ? "cursor-pointer border-border bg-card hover:border-primary hover:bg-primary/5"
-                          : "border-destructive/40 bg-destructive/5",
+                        disabledByAdmin
+                          ? "border-border bg-muted/60 opacity-80"
+                          : free
+                            ? "cursor-pointer border-border bg-card hover:border-primary hover:bg-primary/5"
+                            : "border-destructive/40 bg-destructive/5",
                       )}
                     >
                       <div>
@@ -163,7 +168,11 @@ function AvailabilityPage() {
                             <p className="text-sm font-semibold">{venue.code}</p>
                             <p className="text-xs text-muted-foreground">{venue.label}</p>
                           </div>
-                          {free ? (
+                          {disabledByAdmin ? (
+                            <Badge variant="outline" className="gap-1 border-border text-muted-foreground">
+                              <XCircle className="size-3" /> Closed
+                            </Badge>
+                          ) : free ? (
                             <Badge variant="secondary" className="gap-1">
                               <CheckCircle2 className="size-3" /> Free
                             </Badge>
@@ -174,7 +183,11 @@ function AvailabilityPage() {
                           )}
                         </div>
 
-                        {clashes.length > 0 ? (
+                        {disabledByAdmin ? (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Bookings currently turned off by Admin.
+                          </p>
+                        ) : clashes.length > 0 ? (
                           <ul className="mt-2 space-y-1 text-xs text-destructive">
                             {clashes.map((b) => (
                               <li key={b.id}>
