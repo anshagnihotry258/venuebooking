@@ -26,10 +26,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { todayISO } from "@/lib/campus";
-import { setOrgBlacklistFn } from "@/lib/booking.functions";
-import { groupBookings, useBookings, useEventReports, useOrganizations } from "@/lib/data";
+import {
+  setOrgBlacklistFn,
+  setVenueBookingEnabledFn,
+} from "@/lib/booking.functions";
+import {
+  groupBookings,
+  useBookings,
+  useEventReports,
+  useOrganizations,
+  useVenues,
+} from "@/lib/data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/all-bookings")({
@@ -71,7 +81,9 @@ function AdminConsolePage() {
   const { data: bookings = [] } = useBookings();
   const { data: reports = [] } = useEventReports();
   const { data: orgs = [] } = useOrganizations();
+  const { data: venues = [] } = useVenues();
   const setBlacklist = useServerFn(setOrgBlacklistFn);
+  const setVenueEnabled = useServerFn(setVenueBookingEnabledFn);
 
   const [newFor, setNewFor] = useState<string>("");
   const [open, setOpen] = useState(false);
@@ -79,6 +91,7 @@ function AdminConsolePage() {
   const [blacklistOrgId, setBlacklistOrgId] = useState<string>("");
   const [blacklistReason, setBlacklistReason] = useState<string>("");
   const [savingBlacklist, setSavingBlacklist] = useState(false);
+  const [busyVenueId, setBusyVenueId] = useState<string | null>(null);
 
   const today = todayISO();
   const stats = useMemo(() => {
@@ -98,6 +111,21 @@ function AdminConsolePage() {
 
   const selectedBlacklistOrg = orgs.find((o) => o.id === blacklistOrgId);
   const blacklistedOrgs = orgs.filter((o) => o.is_blacklisted);
+
+  async function handleToggleVenue(venueId: string, enabled: boolean) {
+    setBusyVenueId(venueId);
+    try {
+      await setVenueEnabled({ data: { venueId, enabled } });
+      await queryClient.invalidateQueries({ queryKey: ["venues"] });
+      toast.success(enabled ? "Venue booking enabled." : "Venue booking switched OFF.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not toggle venue booking.",
+      );
+    } finally {
+      setBusyVenueId(null);
+    }
+  }
 
   async function handleToggleBlacklist(orgId: string, blacklisted: boolean, reason?: string) {
     if (!orgId) return;
@@ -171,6 +199,55 @@ function AdminConsolePage() {
         <Stat label="Active clubs" value={stats.clubs} />
         <Stat label="Blacklisted" value={stats.blacklisted} />
       </div>
+
+      {/* Venue Booking On/Off Toggles */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Venue Booking Switches</CardTitle>
+          <CardDescription>
+            Turn booking OFF for any room under maintenance, exams, or reserved events. Clubs
+            won’t be able to book disabled rooms (Admin can still override).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {venues.map((venue) => {
+              const enabled = venue.booking_enabled !== false;
+              const isBusy = busyVenueId === venue.id;
+              return (
+                <div
+                  key={venue.id}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{venue.code}</p>
+                    <p className="truncate text-xs text-muted-foreground">{venue.label}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isBusy ? (
+                      <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                    ) : (
+                      <span
+                        className={`text-[11px] font-medium ${
+                          enabled ? "text-success" : "text-destructive"
+                        }`}
+                      >
+                        {enabled ? "ON" : "OFF"}
+                      </span>
+                    )}
+                    <Switch
+                      checked={enabled}
+                      disabled={isBusy}
+                      aria-label={`Toggle booking for ${venue.code}`}
+                      onCheckedChange={(checked) => handleToggleVenue(venue.id, checked)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Blacklist management dropdown */}
       <Card>

@@ -21,6 +21,7 @@ export type AuditoriumPermissionPdfData = {
   eventName: string;
   date: string;
   time: string;
+  additionalVenue?: string;
   eventDescription: string;
 };
 

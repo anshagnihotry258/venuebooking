@@ -110,6 +110,7 @@ export function DocifyBookingPage({
   const [eventDescription, setEventDescription] = useState("");
   const [department, setDepartment] = useState("");
   const [audience, setAudience] = useState("");
+  const [additionalVenue, setAdditionalVenue] = useState("");
 
   const [date, setDate] = useState(initial?.date ?? todayISO());
   const [endDate, setEndDate] = useState("");
@@ -145,12 +146,20 @@ export function DocifyBookingPage({
     }
   }, [initialIsAuditorium]);
 
-  // When switching to AuditoriumPermission, auto-select Auditorium
+  // Room Permission excludes Auditorium (since Auditorium has its own special form)
+  const roomSelectableVenues = useMemo(
+    () => venues.filter((v) => v.code.toLowerCase() !== "auditorium"),
+    [venues],
+  );
+
+  // When switching between RoomPermission and AuditoriumPermission, keep venue selection valid
   function handleDocumentTypeChange(next: DocifyDocumentType) {
     setDocumentType(next);
     setConflicts([]);
     if (next === "AuditoriumPermission" && auditoriumVenue) {
       setVenueIds([auditoriumVenue.id]);
+    } else if (next === "RoomPermission" && auditoriumVenue) {
+      setVenueIds((prev) => prev.filter((id) => id !== auditoriumVenue.id));
     }
   }
 
@@ -249,9 +258,17 @@ export function DocifyBookingPage({
       eventName,
       date: formattedPdfDate,
       time: formattedPdfTime,
+      additionalVenue,
       eventDescription,
     }),
-    [society, eventName, formattedPdfDate, formattedPdfTime, eventDescription],
+    [
+      society,
+      eventName,
+      formattedPdfDate,
+      formattedPdfTime,
+      additionalVenue,
+      eventDescription,
+    ],
   );
 
   // Build PDF blob lazily (keeps @react-pdf/renderer out of SSR bundle)
@@ -949,7 +966,7 @@ export function DocifyBookingPage({
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 rounded-md border border-border bg-muted/40 p-2.5">
-                      {venues.map((venue) => {
+                      {roomSelectableVenues.map((venue) => {
                         const selected = venueIds.includes(venue.id);
                         const closedForClubs = venue.booking_enabled === false && !isAdmin;
                         return (
@@ -980,8 +997,21 @@ export function DocifyBookingPage({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
-                    <span className="font-semibold">Venue:</span> Main Auditorium (selected automatically)
+                  <div className="space-y-3">
+                    <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
+                      <span className="font-semibold">Venue:</span> Main Auditorium (selected automatically)
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="doc-additional-venue">
+                        Additional Venue (optional)
+                      </Label>
+                      <Input
+                        id="doc-additional-venue"
+                        value={additionalVenue}
+                        onChange={(e) => setAdditionalVenue(e.target.value)}
+                        placeholder="e.g., Auditorium Lobby / Green Room / Open Lawn"
+                      />
+                    </div>
                   </div>
                 )}
 

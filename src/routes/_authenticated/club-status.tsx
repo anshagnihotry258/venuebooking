@@ -12,7 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -26,10 +32,7 @@ import {
   getEarliestBackupDate,
   type BackupProgress,
 } from "@/lib/backupExport";
-import {
-  setOrgBlacklistFn,
-  setVenueBookingEnabledFn,
-} from "@/lib/booking.functions";
+import { setOrgBlacklistFn } from "@/lib/booking.functions";
 import {
   groupBookings,
   useBookings,
@@ -58,6 +61,15 @@ function formatCurrency(amount: number) {
   return `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+type ClubSortKey =
+  | "name_asc"
+  | "bookings_desc"
+  | "sanction_desc"
+  | "done_desc"
+  | "cancelled_desc"
+  | "pending_reports_desc"
+  | "blacklisted_first";
+
 function ClubStatusPage() {
   const queryClient = useQueryClient();
   const { data: session, isLoading: sessionLoading } = useSession();
@@ -66,11 +78,10 @@ function ClubStatusPage() {
   const { data: reports = [] } = useEventReports();
   const { data: sanctions = [] } = useSanctions();
   const { data: venues = [] } = useVenues();
-  const setVenueEnabled = useServerFn(setVenueBookingEnabledFn);
   const setBlacklist = useServerFn(setOrgBlacklistFn);
 
   const [search, setSearch] = useState("");
-  const [busyVenueId, setBusyVenueId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<ClubSortKey>("name_asc");
   const [busyOrgId, setBusyOrgId] = useState<string | null>(null);
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const earliestIso = useMemo(
@@ -93,21 +104,17 @@ function ClubStatusPage() {
     const grouped = groupBookings(bookings);
     const q = search.trim().toLowerCase();
 
-    return orgs
+    const mapped = orgs
       .filter((o) =>
         !q
           ? true
           : o.abbreviation.toLowerCase().includes(q) ||
-            o.name.toLowerCase().includes(q) ||
-            o.category.toLowerCase().includes(q),
+            o.name.toLowerCase().includes(q),
       )
       .map((org) => {
         const orgGroups = grouped.filter((g) => g.primary.organization_id === org.id);
         const confirmed = orgGroups.filter((g) => g.overallStatus === "confirmed");
         const cancelled = orgGroups.filter((g) => g.overallStatus === "cancelled");
-        const workshops = confirmed.filter((g) =>
-          g.primary.purpose.toLowerCase().includes("workshop"),
-        ).length;
         const eventsDone = confirmed.filter((g) => g.eventDone).length;
         const orgReports = reports.filter((r) => r.organization_id === org.id);
         const pendingReports = orgReports.filter((r) => r.status === "pending").length;
@@ -123,7 +130,6 @@ function ClubStatusPage() {
           totalBookings: orgGroups.length,
           confirmedCount: confirmed.length,
           cancelledCount: cancelled.length,
-          workshops,
           eventsDone,
           pendingReports,
           approvedReports,
@@ -131,33 +137,43 @@ function ClubStatusPage() {
           totalSanctionAmount,
         };
       });
-  }, [orgs, bookings, reports, sanctions, search]);
+
+    return [...mapped].sort((a, b) => {
+      switch (sortBy) {
+        case "bookings_desc":
+          return b.totalBookings - a.totalBookings || a.org.abbreviation.localeCompare(b.org.abbreviation);
+        case "sanction_desc":
+          return (
+            b.totalSanctionAmount - a.totalSanctionAmount ||
+            a.org.abbreviation.localeCompare(b.org.abbreviation)
+          );
+        case "done_desc":
+          return b.eventsDone - a.eventsDone || a.org.abbreviation.localeCompare(b.org.abbreviation);
+        case "cancelled_desc":
+          return b.cancelledCount - a.cancelledCount || a.org.abbreviation.localeCompare(b.org.abbreviation);
+        case "pending_reports_desc":
+          return b.pendingReports - a.pendingReports || a.org.abbreviation.localeCompare(b.org.abbreviation);
+        case "blacklisted_first":
+          return (
+            Number(Boolean(b.org.is_blacklisted)) - Number(Boolean(a.org.is_blacklisted)) ||
+            a.org.abbreviation.localeCompare(b.org.abbreviation)
+          );
+        case "name_asc":
+        default:
+          return a.org.abbreviation.localeCompare(b.org.abbreviation);
+      }
+    });
+  }, [orgs, bookings, reports, sanctions, search, sortBy]);
 
   const totals = useMemo(
     () => ({
       totalBookings: rows.reduce((s, r) => s + r.totalBookings, 0),
       totalSanctions: rows.reduce((s, r) => s + r.totalSanctionAmount, 0),
-      totalWorkshops: rows.reduce((s, r) => s + r.workshops, 0),
       blacklisted: orgs.filter((o) => o.is_blacklisted).length,
       disabledVenues: venues.filter((v) => v.booking_enabled === false).length,
     }),
     [rows, orgs, venues],
   );
-
-  async function handleToggleVenue(venueId: string, enabled: boolean) {
-    setBusyVenueId(venueId);
-    try {
-      await setVenueEnabled({ data: { venueId, enabled } });
-      await queryClient.invalidateQueries({ queryKey: ["venues"] });
-      toast.success(enabled ? "Venue booking enabled." : "Venue booking switched OFF.");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Could not toggle venue booking.",
-      );
-    } finally {
-      setBusyVenueId(null);
-    }
-  }
 
   async function handleToggleBlacklist(orgId: string, blacklisted: boolean) {
     setBusyOrgId(orgId);
@@ -237,17 +253,15 @@ function ClubStatusPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Club Status &amp; Venue Controls
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Club Status</h1>
         <p className="text-sm text-muted-foreground">
-          Admin-only overview of every club’s bookings, workshops, sanction totals, report status,
-          and switches to turn venue bookings ON or OFF.
+          Admin-only overview of every club’s bookings, sanction totals, report status, and
+          full data backups. (Venue booking switches are in Admin Console.)
         </p>
       </div>
 
       {/* Top KPI Summary */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
             <p className="text-2xl font-semibold">{orgs.length}</p>
@@ -258,12 +272,6 @@ function ClubStatusPage() {
           <CardContent className="pt-6">
             <p className="text-2xl font-semibold">{totals.totalBookings}</p>
             <p className="text-xs text-muted-foreground">Total events booked</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-2xl font-semibold">{totals.totalWorkshops}</p>
-            <p className="text-xs text-muted-foreground">Workshops</p>
           </CardContent>
         </Card>
         <Card>
@@ -355,70 +363,37 @@ function ClubStatusPage() {
         </CardContent>
       </Card>
 
-      {/* Venue Booking On/Off Toggles */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Venue Booking Switches</CardTitle>
-          <CardDescription>
-            Turn booking OFF for any room under maintenance, exams, or reserved events. Clubs
-            won’t be able to book disabled rooms (Admin can still override).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {venues.map((venue) => {
-              const enabled = venue.booking_enabled !== false;
-              const isBusy = busyVenueId === venue.id;
-              return (
-                <div
-                  key={venue.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{venue.code}</p>
-                    <p className="truncate text-xs text-muted-foreground">{venue.label}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isBusy ? (
-                      <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-                    ) : (
-                      <span
-                        className={`text-[11px] font-medium ${
-                          enabled ? "text-success" : "text-destructive"
-                        }`}
-                      >
-                        {enabled ? "ON" : "OFF"}
-                      </span>
-                    )}
-                    <Switch
-                      checked={enabled}
-                      disabled={isBusy}
-                      aria-label={`Toggle booking for ${venue.code}`}
-                      onCheckedChange={(checked) => handleToggleVenue(venue.id, checked)}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Club Status Table */}
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base">Club &amp; Society Summary</CardTitle>
             <CardDescription>
-              Booking counts, workshops, sanctions saved, report approvals, and access status.
+              Booking counts, sanctions saved, report approvals, and access status.
             </CardDescription>
           </div>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search club or society…"
-            className="w-full sm:w-64"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as ClubSortKey)}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Sort by…" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name_asc">Name (A–Z)</SelectItem>
+                <SelectItem value="bookings_desc">Most Bookings</SelectItem>
+                <SelectItem value="sanction_desc">Highest Sanction</SelectItem>
+                <SelectItem value="done_desc">Most Done</SelectItem>
+                <SelectItem value="cancelled_desc">Most Cancelled</SelectItem>
+                <SelectItem value="pending_reports_desc">Pending Reports</SelectItem>
+                <SelectItem value="blacklisted_first">Blacklisted First</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search club or society…"
+              className="w-full sm:w-56"
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -426,9 +401,7 @@ function ClubStatusPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Club</TableHead>
-                  <TableHead>Category</TableHead>
                   <TableHead className="text-center">Bookings</TableHead>
-                  <TableHead className="text-center">Workshops</TableHead>
                   <TableHead className="text-center">Done</TableHead>
                   <TableHead className="text-center">Cancelled</TableHead>
                   <TableHead className="text-center">Reports (Pend/Appr)</TableHead>
@@ -440,13 +413,13 @@ function ClubStatusPage() {
               <TableBody>
                 {orgsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-muted-foreground">
+                    <TableCell colSpan={8} className="text-muted-foreground">
                       Loading clubs…
                     </TableCell>
                   </TableRow>
                 ) : rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-muted-foreground">
+                    <TableCell colSpan={8} className="text-muted-foreground">
                       No matching organizations.
                     </TableCell>
                   </TableRow>
@@ -459,15 +432,9 @@ function ClubStatusPage() {
                           {row.org.name}
                         </p>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {row.org.category}
-                        </Badge>
-                      </TableCell>
                       <TableCell className="text-center font-medium">
                         {row.totalBookings}
                       </TableCell>
-                      <TableCell className="text-center">{row.workshops}</TableCell>
                       <TableCell className="text-center">{row.eventsDone}</TableCell>
                       <TableCell className="text-center">{row.cancelledCount}</TableCell>
                       <TableCell className="text-center whitespace-nowrap">

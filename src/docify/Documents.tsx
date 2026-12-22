@@ -177,6 +177,9 @@ export function AuditoriumPermissionDocument({
       label: "Date & Time",
       value: `${formData.date ? `${formData.date}, ` : ""}${formData.time ?? ""}`.trim(),
     },
+    ...(formData.additionalVenue?.trim()
+      ? [{ label: "Additional Venue", value: formData.additionalVenue.trim() }]
+      : []),
     { label: "Brief Event Description", value: formData.eventDescription },
   ];
 
