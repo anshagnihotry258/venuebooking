@@ -1,14 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Ban, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
+import { Ban, CheckCircle2, Download, Loader2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -18,6 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  generateBackupZip,
+  getEarliestBackupDate,
+  type BackupProgress,
+} from "@/lib/backupExport";
 import {
   setOrgBlacklistFn,
   setVenueBookingEnabledFn,
@@ -64,6 +72,22 @@ function ClubStatusPage() {
   const [search, setSearch] = useState("");
   const [busyVenueId, setBusyVenueId] = useState<string | null>(null);
   const [busyOrgId, setBusyOrgId] = useState<string | null>(null);
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const earliestIso = useMemo(
+    () => getEarliestBackupDate(bookings, reports, sanctions),
+    [bookings, reports, sanctions],
+  );
+  const [backupFrom, setBackupFrom] = useState("");
+  const [backupTo, setBackupTo] = useState(todayIso);
+  const [includeSanctionPdfs, setIncludeSanctionPdfs] = useState(true);
+  const [backupRunning, setBackupRunning] = useState(false);
+  const [backupProgress, setBackupProgress] = useState<BackupProgress | null>(null);
+
+  useEffect(() => {
+    if (!backupFrom && earliestIso) {
+      setBackupFrom(earliestIso);
+    }
+  }, [backupFrom, earliestIso]);
 
   const rows = useMemo(() => {
     const grouped = groupBookings(bookings);
@@ -159,6 +183,42 @@ function ClubStatusPage() {
     }
   }
 
+  async function handleDownloadBackup() {
+    if (backupFrom && backupTo && backupFrom > backupTo) {
+      toast.error("From Date cannot be after To Date.");
+      return;
+    }
+    setBackupRunning(true);
+    setBackupProgress({ percent: 2, message: "Starting backup…" });
+    try {
+      const result = await generateBackupZip({
+        fromDate: backupFrom || earliestIso,
+        toDate: backupTo || todayIso,
+        includeSanctionPdfs,
+        orgs,
+        venues,
+        bookings,
+        reports,
+        sanctions,
+        onProgress: setBackupProgress,
+      });
+      const warnText =
+        result.warningsCount > 0
+          ? ` (${result.warningsCount} skipped — see backup_notes.txt)`
+          : "";
+      toast.success(
+        `Downloaded ${result.fileName}: ${result.clubCount} clubs, ${result.eventCount} events, ${result.filesDownloaded} files${warnText}.`,
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not generate backup zip.",
+      );
+    } finally {
+      setBackupRunning(false);
+      setTimeout(() => setBackupProgress(null), 1500);
+    }
+  }
+
   if (sessionLoading) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
@@ -221,6 +281,79 @@ function ClubStatusPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Full Backup Export (.zip) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Download Full Backup (.zip)</CardTitle>
+          <CardDescription>
+            Exports a folder structured by Date Range → Club → Event, including details text,
+            permission PDFs, report PDFs, event images, sanction photos, Google Drive video links,
+            sanction records, and summary CSVs.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="backup-from" className="text-xs">
+                From date
+              </Label>
+              <Input
+                id="backup-from"
+                type="date"
+                value={backupFrom}
+                onChange={(e) => setBackupFrom(e.target.value)}
+                disabled={backupRunning}
+                className="w-44"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="backup-to" className="text-xs">
+                To date
+              </Label>
+              <Input
+                id="backup-to"
+                type="date"
+                value={backupTo}
+                onChange={(e) => setBackupTo(e.target.value)}
+                disabled={backupRunning}
+                className="w-44"
+              />
+            </div>
+            <label className="flex items-center gap-2 pb-2 text-xs text-muted-foreground select-none cursor-pointer">
+              <Checkbox
+                checked={includeSanctionPdfs}
+                onCheckedChange={(checked) => setIncludeSanctionPdfs(checked === true)}
+                disabled={backupRunning}
+              />
+              <span>Generate Sanction PDFs inside folders</span>
+            </label>
+            <Button
+              onClick={handleDownloadBackup}
+              disabled={backupRunning}
+              className="ml-auto"
+            >
+              {backupRunning ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Building Backup…
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 size-4" />
+                  Download Backup (.zip)
+                </>
+              )}
+            </Button>
+          </div>
+          {backupProgress && (
+            <div className="space-y-1.5">
+              <Progress value={backupProgress.percent} className="h-2" />
+              <p className="text-xs text-muted-foreground">{backupProgress.message}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Venue Booking On/Off Toggles */}
       <Card>
