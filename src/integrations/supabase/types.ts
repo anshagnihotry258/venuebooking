@@ -220,25 +220,34 @@ export type Database = {
         Row: {
           abbreviation: string
           auth_user_id: string | null
+          blacklist_reason: string | null
+          blacklisted_at: string | null
           category: Database["public"]["Enums"]["org_category"]
           created_at: string
           id: string
+          is_blacklisted: boolean
           name: string
         }
         Insert: {
           abbreviation: string
           auth_user_id?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
           category: Database["public"]["Enums"]["org_category"]
           created_at?: string
           id?: string
+          is_blacklisted?: boolean
           name: string
         }
         Update: {
           abbreviation?: string
           auth_user_id?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
           category?: Database["public"]["Enums"]["org_category"]
           created_at?: string
           id?: string
+          is_blacklisted?: boolean
           name?: string
         }
         Relationships: []
@@ -356,6 +365,22 @@ export type Database = {
           _admin_notes?: string | null
           _decision: string
           _report_id: string
+        }
+        Returns: Json
+      }
+      set_booking_flags: {
+        Args: {
+          _booking_id: string
+          _event_done?: boolean | null
+          _permission_signed?: boolean | null
+        }
+        Returns: Json
+      }
+      set_org_blacklist: {
+        Args: {
+          _blacklisted: boolean
+          _organization_id: string
+          _reason?: string | null
         }
         Returns: Json
       }

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { formatRange, todayISO } from "@/lib/campus";
 import { useBookings, useVenues, venueCodes, type BookingRow } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ function overlaps(booking: BookingRow, start: string, end: string) {
 }
 
 function AvailabilityPage() {
+  const navigate = useNavigate();
   const { data: venues = [] } = useVenues();
   const { data: bookings = [], isLoading } = useBookings();
 
@@ -60,12 +62,25 @@ function AvailabilityPage() {
 
   const freeCount = rows.filter((r) => r.clashes.length === 0).length;
 
+  function bookVenue(venueId: string) {
+    navigate({
+      to: "/book",
+      search: {
+        date,
+        start,
+        end,
+        venueId,
+      },
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Venue availability</h1>
         <p className="text-sm text-muted-foreground">
-          Pick a date and a time slot to see every venue that is free right now.
+          Pick a date and a time slot to see every venue that is free right now. Click any{" "}
+          <strong>Free</strong> venue to book it directly.
         </p>
       </div>
 
@@ -122,52 +137,85 @@ function AvailabilityPage() {
                   return (
                     <div
                       key={venue.id}
-                      className={cn(
-                        "rounded-md border p-3",
+                      onClick={free ? () => bookVenue(venue.id) : undefined}
+                      role={free ? "button" : undefined}
+                      tabIndex={free ? 0 : undefined}
+                      onKeyDown={
                         free
-                          ? "border-border bg-card"
+                          ? (e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                bookVenue(venue.id);
+                              }
+                            }
+                          : undefined
+                      }
+                      className={cn(
+                        "flex flex-col justify-between rounded-md border p-3 transition-colors",
+                        free
+                          ? "cursor-pointer border-border bg-card hover:border-primary hover:bg-primary/5"
                           : "border-destructive/40 bg-destructive/5",
                       )}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-semibold">{venue.code}</p>
-                          <p className="text-xs text-muted-foreground">{venue.label}</p>
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold">{venue.code}</p>
+                            <p className="text-xs text-muted-foreground">{venue.label}</p>
+                          </div>
+                          {free ? (
+                            <Badge variant="secondary" className="gap-1">
+                              <CheckCircle2 className="size-3" /> Free
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive" className="gap-1">
+                              <XCircle className="size-3" /> Booked
+                            </Badge>
+                          )}
                         </div>
-                        {free ? (
-                          <Badge variant="secondary" className="gap-1">
-                            <CheckCircle2 className="size-3" /> Free
-                          </Badge>
+
+                        {clashes.length > 0 ? (
+                          <ul className="mt-2 space-y-1 text-xs text-destructive">
+                            {clashes.map((b) => (
+                              <li key={b.id}>
+                                {b.organizations?.abbreviation} ·{" "}
+                                {formatRange(b.start_time, b.end_time)}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : rest.length > 0 ? (
+                          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                            {rest.map((b) => (
+                              <li key={b.id}>
+                                Also booked {formatRange(b.start_time, b.end_time)} (
+                                {b.organizations?.abbreviation})
+                              </li>
+                            ))}
+                          </ul>
                         ) : (
-                          <Badge variant="destructive" className="gap-1">
-                            <XCircle className="size-3" /> Booked
-                          </Badge>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            No bookings on this date.
+                          </p>
                         )}
                       </div>
 
-                      {clashes.length > 0 ? (
-                        <ul className="mt-2 space-y-1 text-xs text-destructive">
-                          {clashes.map((b) => (
-                            <li key={b.id}>
-                              {b.organizations?.abbreviation} ·{" "}
-                              {formatRange(b.start_time, b.end_time)}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : rest.length > 0 ? (
-                        <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                          {rest.map((b) => (
-                            <li key={b.id}>
-                              Also booked {formatRange(b.start_time, b.end_time)} (
-                              {b.organizations?.abbreviation})
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          No bookings on this date.
-                        </p>
-                      )}
+                      {free ? (
+                        <div className="mt-3 pt-2 border-t border-border/60">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 w-full text-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              bookVenue(venue.id);
+                            }}
+                          >
+                            Book {venue.code}
+                            <ArrowRight className="ml-1 size-3" />
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

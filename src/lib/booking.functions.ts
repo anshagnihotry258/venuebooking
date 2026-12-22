@@ -136,22 +136,32 @@ export const setBookingFlagsFn = createServerFn({ method: "POST" })
     }) => input,
   )
   .handler(async ({ data, context }) => {
-    const patch: { event_done?: boolean; permission_signed?: boolean } = {};
+    const { error } = await context.supabase.rpc("set_booking_flags", {
+      _booking_id: data.bookingId,
+      _event_done: typeof data.eventDone === "boolean" ? data.eventDone : null,
+      _permission_signed:
+        typeof data.permissionSigned === "boolean" ? data.permissionSigned : null,
+    });
 
-    if (typeof data.eventDone === "boolean") {
-      patch.event_done = data.eventDone;
-    }
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
 
-    if (typeof data.permissionSigned === "boolean") {
-      patch.permission_signed = data.permissionSigned;
-    }
-
-    if (Object.keys(patch).length === 0) return { ok: true };
-
-    const { error } = await context.supabase
-      .from("bookings")
-      .update(patch)
-      .eq("id", data.bookingId);
+export const setOrgBlacklistFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    (input: {
+      organizationId: string;
+      blacklisted: boolean;
+      reason?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("set_org_blacklist", {
+      _organization_id: data.organizationId,
+      _blacklisted: data.blacklisted,
+      _reason: data.reason ?? null,
+    });
 
     if (error) throw new Error(error.message);
     return { ok: true };

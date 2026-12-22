@@ -7,6 +7,7 @@ import pecLogo from "@/assets/pec-logo.png";
 import { StatusBar } from "@/components/StatusBar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { ADMIN_CONTACT_TEXT } from "@/lib/campus";
 import { useSession } from "@/lib/session";
 import { ThemeToggle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { to: "/calendar", label: "Calendar" },
   { to: "/my-bookings", label: "My Bookings" },
   { to: "/reports", label: "Reports" },
+  { to: "/sanction", label: "Sanction" },
   { to: "/account", label: "Account" },
 ];
 
@@ -141,7 +143,11 @@ function AppShell() {
       </main>
 
       <footer className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        Punjab Engineering College (Deemed to be University), Chandigarh · Office of Dean of Student Affairs
+        <p>
+          Punjab Engineering College (Deemed to be University), Chandigarh · Office of Dean of
+          Student Affairs
+        </p>
+        <p className="mt-1 font-medium text-foreground/80">{ADMIN_CONTACT_TEXT}</p>
       </footer>
     </div>
   );

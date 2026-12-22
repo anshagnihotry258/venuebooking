@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdminReportsTable } from "@/components/AdminReportsTable";
 import { EventCancelDialog } from "@/components/EventCancelDialog";
@@ -11,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -19,12 +23,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { countWords, formatDate, formatRange } from "@/lib/campus";
+import { ADMIN_CONTACT_TEXT, countWords, formatDate, formatRange } from "@/lib/campus";
+import { setBookingFlagsFn } from "@/lib/booking.functions";
 import {
   findBlockingBooking,
   formatGroupDateLabel,
   groupBookings,
   reportForBooking,
+  siblingBookings,
   useBookings,
   useEventReports,
   venueCodes,
@@ -56,6 +62,8 @@ function ReportsPage() {
   const { data: session, isLoading: sessionLoading } = useSession();
   const { data: bookings = [], isLoading: bookingsLoading } = useBookings();
   const { data: reports = [], isLoading: reportsLoading } = useEventReports();
+  const queryClient = useQueryClient();
+  const setFlags = useServerFn(setBookingFlagsFn);
 
   const [reportTarget, setReportTarget] = useState<{
     booking: BookingRow;
@@ -83,6 +91,22 @@ function ReportsPage() {
     );
     return groupBookings(filtered).sort((a, b) => b.startDate.localeCompare(a.startDate));
   }, [bookings, session?.organization?.id]);
+
+  async function handleEventDone(bookingId: string, checked: boolean) {
+    try {
+      await setFlags({ data: { bookingId, eventDone: checked } });
+      await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update Event done.");
+    }
+  }
+
+  const blockingDays = blocking ? siblingBookings(blocking.booking, bookings) : [];
+  const blockingEventDone =
+    blockingDays.length > 0 && blockingDays.every((d) => d.event_done);
+  const blockingPermSigned =
+    blockingDays.length > 0 && blockingDays.every((d) => d.permission_signed);
+  const blockingChecksReady = blockingEventDone && blockingPermSigned;
 
   if (sessionLoading) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -132,6 +156,32 @@ function ReportsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-6 rounded-md border border-border bg-muted/40 p-3 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <Checkbox
+                  checked={blockingEventDone}
+                  disabled={blocking.booking.status !== "confirmed"}
+                  onCheckedChange={(v) => handleEventDone(blocking.booking.id, v === true)}
+                />
+                Event done (Club)
+              </label>
+              <label className="flex items-center gap-2 font-medium text-muted-foreground">
+                <Checkbox checked={blockingPermSigned} disabled />
+                Permission signed (Admin only)
+              </label>
+            </div>
+
+            {!blockingChecksReady && blocking.report?.status !== "pending" ? (
+              <Alert>
+                <AlertTitle>Both checkmarks required</AlertTitle>
+                <AlertDescription>
+                  Mark <strong>Event done</strong> above and wait for the Admin to mark{" "}
+                  <strong>Permission signed</strong> before submitting your report.{" "}
+                  {ADMIN_CONTACT_TEXT}.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             {blocking.report?.status === "rejected" && blocking.report.admin_notes ? (
               <Alert variant="destructive">
                 <AlertTitle>Admin requested changes</AlertTitle>
@@ -149,6 +199,7 @@ function ReportsPage() {
                 </Button>
               ) : (
                 <Button
+                  disabled={!blockingChecksReady}
                   onClick={() =>
                     setReportTarget({
                       booking: blocking.booking,
@@ -278,6 +329,12 @@ function ReportsPage() {
                             <Button
                               size="sm"
                               variant={rep?.status === "rejected" ? "default" : "outline"}
+                              disabled={!(group.eventDone && group.permissionSigned)}
+                              title={
+                                !(group.eventDone && group.permissionSigned)
+                                  ? "Both Event done (club) and Permission signed (admin) must be checked first."
+                                  : undefined
+                              }
                               onClick={() => setReportTarget({ booking: b, report: rep })}
                             >
                               {rep?.status === "rejected"

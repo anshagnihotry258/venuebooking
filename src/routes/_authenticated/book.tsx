@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { FileText, ShieldAlert, XCircle } from "lucide-react";
+import { Ban, FileText, ShieldAlert, XCircle } from "lucide-react";
 
 import { BookingForm } from "@/components/BookingForm";
 import { EventCancelDialog } from "@/components/EventCancelDialog";
@@ -18,9 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate, formatRange } from "@/lib/campus";
+import { ADMIN_CONTACT_TEXT, formatDate, formatRange } from "@/lib/campus";
 import {
   findBlockingBooking,
+  siblingBookings,
   useBookings,
   useEventReports,
   useOrganizations,
@@ -28,7 +29,20 @@ import {
 } from "@/lib/data";
 import { useSession } from "@/lib/session";
 
+type BookSearch = {
+  date?: string | undefined;
+  start?: string | undefined;
+  end?: string | undefined;
+  venueId?: string | undefined;
+};
+
 export const Route = createFileRoute("/_authenticated/book")({
+  validateSearch: (search: Record<string, unknown>): BookSearch => ({
+    date: typeof search["date"] === "string" ? search["date"] : undefined,
+    start: typeof search["start"] === "string" ? search["start"] : undefined,
+    end: typeof search["end"] === "string" ? search["end"] : undefined,
+    venueId: typeof search["venueId"] === "string" ? search["venueId"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Book a Venue — Campus Venue Booking" },
@@ -48,6 +62,7 @@ export const Route = createFileRoute("/_authenticated/book")({
 });
 
 function BookPage() {
+  const search = Route.useSearch();
   const { data: session } = useSession();
   const { data: orgs = [] } = useOrganizations();
   const { data: bookings = [] } = useBookings();
@@ -58,6 +73,7 @@ function BookPage() {
   const [viewOpen, setViewOpen] = useState(false);
 
   const organizationId = session?.isAdmin ? adminOrg : (session?.organization?.id ?? "");
+  const isBlacklisted = !session?.isAdmin && Boolean(session?.organization?.is_blacklisted);
   const blocking = useMemo(
     () =>
       session?.isAdmin
@@ -65,6 +81,21 @@ function BookPage() {
         : findBlockingBooking(session?.organization?.id, bookings, reports),
     [session?.isAdmin, session?.organization?.id, bookings, reports],
   );
+
+  const initialFormValues = useMemo(() => {
+    const init: { date?: string; start?: string; end?: string; venueIds?: string[] } = {};
+    if (search.date) init.date = search.date;
+    if (search.start) init.start = search.start;
+    if (search.end) init.end = search.end;
+    if (search.venueId) init.venueIds = [search.venueId];
+    return Object.keys(init).length > 0 ? init : undefined;
+  }, [search.date, search.start, search.end, search.venueId]);
+
+  const blockingGroup = blocking ? siblingBookings(blocking.booking, bookings) : [];
+  const bothChecksDone =
+    blockingGroup.length > 0 &&
+    blockingGroup.every((d) => d.event_done) &&
+    blockingGroup.every((d) => d.permission_signed);
 
   return (
     <div className="space-y-6">
@@ -88,6 +119,7 @@ function BookPage() {
                 {orgs.map((o) => (
                   <SelectItem key={o.id} value={o.id}>
                     {o.abbreviation} — {o.name}
+                    {o.is_blacklisted ? " (BLACKLISTED)" : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -96,7 +128,28 @@ function BookPage() {
         </Card>
       ) : null}
 
-      {!session?.isAdmin && blocking ? (
+      {isBlacklisted ? (
+        <Card className="border-destructive bg-destructive/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-destructive">
+              <Ban className="size-5 shrink-0" />
+              Organization Blacklisted — Booking Disabled
+            </CardTitle>
+            <CardDescription>
+              Your organization ({session?.organization?.name}) is currently blacklisted from
+              getting venue permissions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {session?.organization?.blacklist_reason ? (
+              <p className="rounded-md border border-destructive/30 bg-background/70 p-3 text-foreground">
+                <strong>Reason:</strong> {session.organization.blacklist_reason}
+              </p>
+            ) : null}
+            <p className="font-medium text-foreground">{ADMIN_CONTACT_TEXT}.</p>
+          </CardContent>
+        </Card>
+      ) : !session?.isAdmin && blocking ? (
         <>
           <Card className="border-destructive/40">
             <CardHeader>
@@ -128,6 +181,17 @@ function BookPage() {
                 </p>
               </div>
 
+              {!bothChecksDone && blocking.report?.status !== "pending" ? (
+                <Alert>
+                  <AlertTitle>Both checkmarks required before report submission</AlertTitle>
+                  <AlertDescription>
+                    <strong>Event done</strong> must be checked by your club, and{" "}
+                    <strong>Permission signed</strong> must be checked by the Admin.{" "}
+                    {ADMIN_CONTACT_TEXT}.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
               {blocking.report?.status === "rejected" && blocking.report.admin_notes ? (
                 <Alert variant="destructive">
                   <AlertTitle>Admin Remarks</AlertTitle>
@@ -144,7 +208,7 @@ function BookPage() {
                     View Pending Cancellation
                   </Button>
                 ) : (
-                  <Button onClick={() => setReportOpen(true)}>
+                  <Button disabled={!bothChecksDone} onClick={() => setReportOpen(true)}>
                     <FileText className="mr-2 size-4" />
                     {blocking.report?.status === "rejected"
                       ? "Edit & Resubmit Report"
@@ -167,6 +231,8 @@ function BookPage() {
                   </Button>
                 ) : null}
               </div>
+
+              <p className="text-xs text-muted-foreground">{ADMIN_CONTACT_TEXT}.</p>
             </CardContent>
           </Card>
 
@@ -188,7 +254,11 @@ function BookPage() {
           />
         </>
       ) : organizationId ? (
-        <BookingForm organizationId={organizationId} />
+        <BookingForm
+          key={`${organizationId}-${search.date ?? ""}-${search.start ?? ""}-${search.end ?? ""}-${search.venueId ?? ""}`}
+          organizationId={organizationId}
+          {...(initialFormValues ? { initial: initialFormValues } : {})}
+        />
       ) : (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground">

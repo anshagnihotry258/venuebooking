@@ -8,6 +8,9 @@ export type Organization = {
   name: string;
   abbreviation: string;
   category: "club" | "society";
+  is_blacklisted?: boolean;
+  blacklist_reason?: string | null;
+  blacklisted_at?: string | null;
 };
 
 export type BookingRow = {
@@ -84,7 +87,7 @@ export function useOrganizations() {
     queryFn: async (): Promise<Organization[]> => {
       const { data, error } = await supabase
         .from("organizations")
-        .select("id,name,abbreviation,category")
+        .select("id,name,abbreviation,category,is_blacklisted,blacklist_reason,blacklisted_at")
         .order("abbreviation");
       if (error) throw error;
       return (data ?? []) as Organization[];

@@ -20,7 +20,7 @@ export function useSession() {
       const [{ data: org }, { data: roles }] = await Promise.all([
         supabase
           .from("organizations")
-          .select("id,name,abbreviation,category")
+          .select("id,name,abbreviation,category,is_blacklisted,blacklist_reason,blacklisted_at")
           .eq("auth_user_id", user.id)
           .maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id),

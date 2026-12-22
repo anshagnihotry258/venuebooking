@@ -246,15 +246,19 @@ export function BookingsManager({
     field: "eventDone" | "permissionSigned",
     value: boolean,
   ) {
+    if (field === "permissionSigned" && scope !== "all") {
+      toast.error(
+        "Only the Admin can update Permission Signed status. For any changes contact Admin - Ansh (7259490848).",
+      );
+      return;
+    }
     try {
-      for (const b of group.bookings) {
-        await setFlags({
-          data: {
-            bookingId: b.id,
-            [field]: value,
-          },
-        });
-      }
+      await setFlags({
+        data: {
+          bookingId: group.primary.id,
+          [field]: value,
+        },
+      });
 
       await queryClient.invalidateQueries({
         queryKey: ["bookings"],
@@ -439,7 +443,12 @@ export function BookingsManager({
                       <Checkbox
                         checked={group.permissionSigned}
                         aria-label="Room permission signed and submitted"
-                        disabled={group.overallStatus !== "confirmed"}
+                        disabled={scope !== "all" || group.overallStatus !== "confirmed"}
+                        title={
+                          scope !== "all"
+                            ? "Only the Admin can check Permission Signed. Contact Admin - Ansh (7259490848)."
+                            : "Mark room permission signed"
+                        }
                         onCheckedChange={(v) =>
                           handleFlag(
                             group,
@@ -478,6 +487,12 @@ export function BookingsManager({
                         <Button
                           size="sm"
                           variant={rep?.status === "rejected" ? "default" : "outline"}
+                          disabled={!(group.eventDone && group.permissionSigned)}
+                          title={
+                            !(group.eventDone && group.permissionSigned)
+                              ? "Both 'Event done' (club) and 'Permission signed' (admin) must be checked before submitting a report."
+                              : undefined
+                          }
                           onClick={() => setReportTarget({ booking: b, report: rep })}
                         >
                           {rep?.status === "rejected"

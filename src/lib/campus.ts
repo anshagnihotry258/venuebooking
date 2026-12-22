@@ -63,3 +63,7 @@ export function countWords(text: string): number {
 export const MIN_REPORT_WORDS = 100;
 export const REPORT_BUCKET = "event-reports";
 
+export const ADMIN_CONTACT_NAME = "Ansh";
+export const ADMIN_CONTACT_PHONE = "7259490848";
+export const ADMIN_CONTACT_TEXT = `For any changes, contact Admin - ${ADMIN_CONTACT_NAME} (${ADMIN_CONTACT_PHONE})`;
+

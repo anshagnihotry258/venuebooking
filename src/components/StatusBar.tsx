@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/campus";
+import { ADMIN_CONTACT_TEXT, formatDate } from "@/lib/campus";
 import {
   findBlockingBooking,
   useBookings,
@@ -53,6 +53,26 @@ export function StatusBar() {
               <Link to="/reports">Review Pending</Link>
             </Button>
           ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (session.organization?.is_blacklisted) {
+    return (
+      <div className="border-b border-destructive/50 bg-destructive/15 px-4 py-2.5 text-xs sm:text-sm text-destructive">
+        <div className="mx-auto flex max-w-6xl flex-col gap-1 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-2 font-semibold md:items-center">
+            <ShieldAlert className="mt-0.5 size-4 shrink-0 md:mt-0" />
+            <span>
+              Your organization ({session.organization.abbreviation}) is BLACKLISTED from booking
+              venues.
+              {session.organization.blacklist_reason
+                ? ` Reason: ${session.organization.blacklist_reason}.`
+                : ""}
+            </span>
+          </div>
+          <span className="text-xs font-medium">{ADMIN_CONTACT_TEXT}</span>
         </div>
       </div>
     );
@@ -136,6 +156,7 @@ export function StatusBar() {
                 Admin note: {report.admin_notes}
               </p>
             ) : null}
+            <p className="text-[11px] opacity-80">{ADMIN_CONTACT_TEXT}</p>
           </div>
         </div>
 

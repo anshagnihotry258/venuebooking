@@ -17,7 +17,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { countWords, formatDate, formatRange, MIN_REPORT_WORDS } from "@/lib/campus";
+import {
+  ADMIN_CONTACT_TEXT,
+  countWords,
+  formatDate,
+  formatRange,
+  MIN_REPORT_WORDS,
+} from "@/lib/campus";
 import {
   siblingBookings,
   uploadReportFile,
@@ -87,6 +93,8 @@ export function EventReportDialog({
   const allVenues = isMultiDay
     ? [...new Set(groupedDays.flatMap((d) => venueCodes(d)))].sort()
     : venueCodes(booking);
+  const bothChecksDone =
+    groupedDays.every((d) => d.event_done) && groupedDays.every((d) => d.permission_signed);
 
   const wordCount = countWords(description);
   const wordsOk = wordCount >= MIN_REPORT_WORDS;
@@ -116,6 +124,13 @@ export function EventReportDialog({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!booking) return;
+
+    if (!bothChecksDone) {
+      toast.error(
+        `Both "Event done" (club) and "Permission signed" (admin) checkmarks are required before submitting a report. ${ADMIN_CONTACT_TEXT}.`,
+      );
+      return;
+    }
 
     if (!wordsOk) {
       toast.error(
@@ -205,6 +220,17 @@ export function EventReportDialog({
             Submit the mandatory report for admin verification to unlock your next venue booking.
           </DialogDescription>
         </DialogHeader>
+
+        {!bothChecksDone ? (
+          <Alert variant="destructive">
+            <AlertTitle>Both Checkmarks Required</AlertTitle>
+            <AlertDescription>
+              You can only submit a report once <strong>Event done</strong> (checked by your club)
+              and <strong>Permission signed</strong> (checked by Admin) are both marked.{" "}
+              {ADMIN_CONTACT_TEXT}.
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
         {existingReport?.status === "rejected" && existingReport.admin_notes ? (
           <Alert variant="destructive">
@@ -497,7 +523,7 @@ export function EventReportDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" disabled={submitting || !bothChecksDone}>
               {submitting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
               Submit Report for Approval
             </Button>
