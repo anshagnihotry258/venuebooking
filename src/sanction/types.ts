@@ -1,41 +1,41 @@
 export type ExpenditureItem = {
   id: string;
   description: string;
-  cost: number;
   quantity: number;
+  cost: number;
   justification: string;
 };
 
 export type SanctionFormData = {
   clubName: string;
   eventName: string;
-  fromEventDate: string;
-  toEventDate: string;
+  eventDate: string;
   venues: string;
-  fromTime: string;
-  toTime: string;
+  time: string;
   eventDescription: string;
-  detailsSigned: string;
+  detailsSigned: "YES" | "NO";
   expenditureItems: ExpenditureItem[];
-  totalAmount: number;
   fundSource: string;
   advanceAmount: string;
   recipientName: string;
+  totalAmount: number;
 };
 
 export const EMPTY_SANCTION_DATA: SanctionFormData = {
   clubName: "",
   eventName: "",
-  fromEventDate: "",
-  toEventDate: "",
+  eventDate: "",
   venues: "",
-  fromTime: "",
-  toTime: "",
+  time: "",
   eventDescription: "",
   detailsSigned: "NO",
   expenditureItems: [],
-  totalAmount: 0,
   fundSource: "",
   advanceAmount: "",
   recipientName: "",
+  totalAmount: 0,
 };
+
+export function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}

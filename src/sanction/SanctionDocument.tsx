@@ -1,5 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import type { SanctionFormData } from "./types";
+import { round2, type SanctionFormData } from "./types";
 
 const styles = StyleSheet.create({
   page: {
@@ -106,32 +106,7 @@ const styles = StyleSheet.create({
   },
 });
 
-function formatDate(date: string) {
-  if (!date) return "";
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function formatTime(time: string) {
-  if (!time) return "";
-  const [hoursStr, minutes] = time.split(":");
-  const hours = Number(hoursStr);
-  if (Number.isNaN(hours)) return time;
-  const period = hours >= 12 ? "PM" : "AM";
-  const formattedHours = hours % 12 || 12;
-  return `${formattedHours}:${minutes ?? "00"} ${period}`;
-}
-
 export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
-  const fromDate = formatDate(formData.fromEventDate);
-  const toDate = formData.toEventDate ? ` - ${formatDate(formData.toEventDate)}` : "";
-  const dateText = `${fromDate}${toDate}`;
-
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -154,6 +129,7 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
         {/* Event Details */}
         <View style={styles.formSection}>
           <View style={styles.table}>
+            {/* Club/Society */}
             <View style={styles.tableRow}>
               <Text style={[styles.tableCell, { width: "30%", fontFamily: "Times-Bold" }]}>
                 Name of Club/Technical Society
@@ -163,6 +139,7 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
               </Text>
             </View>
 
+            {/* Event Name */}
             <View style={styles.tableRow}>
               <Text style={[styles.tableCell, { width: "30%", fontFamily: "Times-Bold" }]}>
                 Event Name
@@ -172,29 +149,38 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
               </Text>
             </View>
 
+            {/* Date, Venue, Time in one row */}
             <View style={styles.tableRow}>
-              <Text style={[styles.tableCell, { width: "33%", fontFamily: "Times-Bold" }]}>
-                Date: <Text style={{ fontFamily: "Times-Roman" }}>{dateText}</Text>
+              <Text style={[styles.tableCell, { width: "30%", fontFamily: "Times-Bold" }]}>
+                Date:{" "}
+                <Text style={{ fontFamily: "Times-Roman" }}>
+                  {formData.eventDate || ""}
+                </Text>
               </Text>
               <Text style={[styles.tableCell, { width: "33%", fontFamily: "Times-Bold" }]}>
                 Venue(s):{" "}
-                <Text style={{ fontFamily: "Times-Roman" }}>{formData.venues || ""}</Text>
+                <Text style={{ fontFamily: "Times-Roman" }}>
+                  {formData.venues || ""}
+                </Text>
               </Text>
               <Text
                 style={[
                   styles.tableCell,
-                  { width: "34%", borderRight: "none", fontFamily: "Times-Bold" },
+                  {
+                    width: "37%",
+                    borderRight: "none",
+                    fontFamily: "Times-Bold",
+                  },
                 ]}
               >
                 Time:{" "}
                 <Text style={{ fontFamily: "Times-Roman" }}>
-                  {formData.fromTime || formData.toTime
-                    ? `${formatTime(formData.fromTime)} - ${formatTime(formData.toTime)}`
-                    : ""}
+                  {formData.time || ""}
                 </Text>
               </Text>
             </View>
 
+            {/* Event Description */}
             <View style={[styles.tableRow, styles.lastRow]}>
               <Text style={[styles.tableCell, { width: "30%", fontFamily: "Times-Bold" }]}>
                 Brief Event Description
@@ -244,7 +230,7 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
               <Text style={[styles.tableCell, styles.colQty]}>{item.quantity || 0}</Text>
               <Text style={[styles.tableCell, styles.colCost]}>
                 {item.cost && item.quantity
-                  ? `Rs. ${item.cost}x${item.quantity}=${item.cost * item.quantity}`
+                  ? `Rs. ${item.cost}x${item.quantity}=${round2(item.cost * item.quantity)}`
                   : ""}
               </Text>
               <Text style={[styles.tableCell, styles.colJust]}>{item.justification || ""}</Text>
@@ -330,12 +316,24 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
               <Text
                 style={[
                   styles.tableCell,
-                  { borderRight: "none", fontFamily: "Times-Bold", borderBottom: 1 },
+                  {
+                    borderRight: "none",
+                    fontFamily: "Times-Bold",
+                    borderBottom: 1,
+                  },
                 ]}
               >
                 Recommended / Not Recommended
               </Text>
-              <View style={[styles.tableCell, { borderRight: "none", fontFamily: "Times-Bold" }]}>
+              <View
+                style={[
+                  styles.tableCell,
+                  {
+                    borderRight: "none",
+                    fontFamily: "Times-Bold",
+                  },
+                ]}
+              >
                 <Text>2.</Text>
                 <Text style={{ paddingTop: 30 }}>
                   ADSA(C)/ ADSA (T.S.)/ADSA (H)/ Coordinator, NSS, NCC
@@ -365,3 +363,5 @@ export function SanctionDocument({ formData }: { formData: SanctionFormData }) {
     </Document>
   );
 }
+
+export default SanctionDocument;
