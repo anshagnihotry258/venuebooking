@@ -132,7 +132,10 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
         const blob = await pdf(<SanctionDocument formData={formData} />).toBlob();
         if (!active) return;
         const nextUrl = URL.createObjectURL(blob);
-        if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+        const prevUrl = urlRef.current;
+        if (prevUrl) {
+          window.setTimeout(() => URL.revokeObjectURL(prevUrl), 4000);
+        }
         urlRef.current = nextUrl;
         setPdfUrl(nextUrl);
       } catch (err) {
