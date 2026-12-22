@@ -17,12 +17,24 @@ export function useSession() {
       const user = userData.user;
       if (!user) return null;
 
-      const [{ data: org }, { data: roles }] = await Promise.all([
-        supabase
+      const fetchOrg = async () => {
+        const res = await supabase
           .from("organizations")
           .select("id,name,abbreviation,category,is_blacklisted,blacklist_reason,blacklisted_at")
           .eq("auth_user_id", user.id)
-          .maybeSingle(),
+          .maybeSingle();
+        if (!res.error) return res.data;
+        // Fallback if blacklist columns migration hasn't been run in Supabase yet
+        const fallback = await supabase
+          .from("organizations")
+          .select("id,name,abbreviation,category")
+          .eq("auth_user_id", user.id)
+          .maybeSingle();
+        return fallback.data;
+      };
+
+      const [org, { data: roles }] = await Promise.all([
+        fetchOrg(),
         supabase.from("user_roles").select("role").eq("user_id", user.id),
       ]);
 

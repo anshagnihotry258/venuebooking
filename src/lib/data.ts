@@ -89,8 +89,14 @@ export function useOrganizations() {
         .from("organizations")
         .select("id,name,abbreviation,category,is_blacklisted,blacklist_reason,blacklisted_at")
         .order("abbreviation");
-      if (error) throw error;
-      return (data ?? []) as Organization[];
+      if (!error) return (data ?? []) as Organization[];
+      // Fallback if blacklist columns migration hasn't been run in Supabase yet
+      const fallback = await supabase
+        .from("organizations")
+        .select("id,name,abbreviation,category")
+        .order("abbreviation");
+      if (fallback.error) throw fallback.error;
+      return (fallback.data ?? []) as Organization[];
     },
     staleTime: 5 * 60 * 1000,
   });

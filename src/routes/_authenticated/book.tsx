@@ -253,18 +253,22 @@ function BookPage() {
             onOpenChange={setViewOpen}
           />
         </>
-      ) : organizationId ? (
+      ) : !organizationId ? (
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground">
+            {session?.isAdmin
+              ? "Select an organization above to create a booking."
+              : session
+                ? `Your account (${session.username}) is not linked to an organization yet. ${ADMIN_CONTACT_TEXT}.`
+                : "Loading organization details…"}
+          </CardContent>
+        </Card>
+      ) : (
         <DocifyBookingPage
           key={`${organizationId}-${search.date ?? ""}-${search.start ?? ""}-${search.end ?? ""}-${search.venueId ?? ""}`}
           organizationId={organizationId}
           {...(initialFormValues ? { initial: initialFormValues } : {})}
         />
-      ) : (
-        <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground">
-            Select an organization above to create a booking.
-          </CardContent>
-        </Card>
       )}
     </div>
   );
