@@ -14,7 +14,13 @@ import { Button } from "@/components/ui/button";
 import { BookingDetailDialog } from "@/components/BookingDetailDialog";
 import { PurposeBadge } from "@/components/StatusBadge";
 import { formatDate, formatRange, todayISO } from "@/lib/campus";
-import { useBookings, venueCodes, type BookingRow } from "@/lib/data";
+import {
+  formatGroupDateLabel,
+  groupBookings,
+  useBookings,
+  venueCodes,
+  type BookingRow,
+} from "@/lib/data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -63,7 +69,11 @@ function DashboardPage() {
   );
 
   const upcoming = useMemo(
-    () => mine.filter((b) => b.date >= today).slice(0, 6),
+    () =>
+      groupBookings(mine)
+        .filter((g) => g.endDate >= today)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        .slice(0, 6),
     [mine, today],
   );
 
@@ -71,6 +81,7 @@ function DashboardPage() {
     const source = isAdmin
       ? bookings.filter((b) => b.status === "confirmed")
       : mine;
+    const groupedSource = groupBookings(source);
     const now = new Date();
     const weekEnd = new Date(now);
     weekEnd.setDate(now.getDate() + 7);
@@ -78,8 +89,8 @@ function DashboardPage() {
     const monthPrefix = today.slice(0, 7);
     const counts = new Map<string, number>();
 
-    for (const b of source) {
-      for (const code of venueCodes(b)) {
+    for (const g of groupedSource) {
+      for (const code of g.venueCodes) {
         counts.set(code, (counts.get(code) ?? 0) + 1);
       }
     }
@@ -87,9 +98,11 @@ function DashboardPage() {
     const mostUsed = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
 
     return {
-      total: source.length,
-      thisWeek: source.filter((b) => b.date >= today && b.date <= weekEndISO).length,
-      thisMonth: source.filter((b) => b.date.startsWith(monthPrefix)).length,
+      total: groupedSource.length,
+      thisWeek: groupedSource.filter((g) => g.endDate >= today && g.startDate <= weekEndISO).length,
+      thisMonth: groupedSource.filter(
+        (g) => g.startDate.startsWith(monthPrefix) || g.endDate.startsWith(monthPrefix),
+      ).length,
       mostUsed: mostUsed ? `${mostUsed[0]} (${mostUsed[1]})` : "—",
     };
   }, [bookings, isAdmin, mine, today]);
@@ -148,23 +161,41 @@ function DashboardPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  upcoming.map((b) => (
-                    <TableRow key={b.id}>
-                      <TableCell className="whitespace-nowrap">{formatDate(b.date)}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatRange(b.start_time, b.end_time)}
-                      </TableCell>
-                      <TableCell>{venueCodes(b).join(", ")}</TableCell>
-                      <TableCell>
-                        <PurposeBadge purpose={b.purpose} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" onClick={() => setDetail(b)}>
-                          View
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  upcoming.map((group) => {
+                    const b = group.primary;
+                    return (
+                      <TableRow key={group.key}>
+                        <TableCell className="whitespace-nowrap">
+                          {formatGroupDateLabel(group)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {group.isMultiDay && !group.sameTiming ? (
+                            <ul className="space-y-0.5 text-xs">
+                              {group.bookings.map((day) => (
+                                <li key={day.id}>
+                                  <span className="text-muted-foreground">
+                                    {formatDate(day.date).split(",")[1]?.trim() ?? day.date}:
+                                  </span>{" "}
+                                  {formatRange(day.start_time, day.end_time)}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            formatRange(b.start_time, b.end_time)
+                          )}
+                        </TableCell>
+                        <TableCell>{group.venueCodes.join(", ")}</TableCell>
+                        <TableCell>
+                          <PurposeBadge purpose={b.purpose} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="ghost" onClick={() => setDetail(b)}>
+                            View
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

@@ -19,7 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { countWords, formatDate, formatRange, MIN_REPORT_WORDS } from "@/lib/campus";
 import {
+  siblingBookings,
   uploadReportFile,
+  useBookings,
   venueCodes,
   type BookingRow,
   type EventReportRow,
@@ -50,6 +52,7 @@ export function EventReportDialog({
   onSubmitted?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { data: allBookings = [] } = useBookings();
   const submitReport = useServerFn(submitEventReportFn);
 
   const [description, setDescription] = useState("");
@@ -78,6 +81,12 @@ export function EventReportDialog({
   }, [open, booking, existingReport]);
 
   if (!booking) return null;
+
+  const groupedDays = siblingBookings(booking, allBookings);
+  const isMultiDay = groupedDays.length > 1;
+  const allVenues = isMultiDay
+    ? [...new Set(groupedDays.flatMap((d) => venueCodes(d)))].sort()
+    : venueCodes(booking);
 
   const wordCount = countWords(description);
   const wordsOk = wordCount >= MIN_REPORT_WORDS;
@@ -224,11 +233,26 @@ export function EventReportDialog({
               </p>
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <Label className="text-xs text-muted-foreground uppercase">Booking Slot</Label>
-              <p className="text-sm text-foreground">
-                {formatDate(booking.date)} · {formatRange(booking.start_time, booking.end_time)} ·{" "}
-                {venueCodes(booking).join(", ")}
-              </p>
+              <Label className="text-xs text-muted-foreground uppercase">
+                {isMultiDay ? `Booking Schedule (${groupedDays.length} days)` : "Booking Slot"}
+              </Label>
+              {isMultiDay ? (
+                <div className="space-y-1 text-sm text-foreground">
+                  <p className="font-medium">Venues: {allVenues.join(", ")}</p>
+                  <ul className="space-y-0.5 text-xs text-muted-foreground">
+                    {groupedDays.map((day) => (
+                      <li key={day.id}>
+                        {formatDate(day.date)} · {formatRange(day.start_time, day.end_time)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-sm text-foreground">
+                  {formatDate(booking.date)} · {formatRange(booking.start_time, booking.end_time)} ·{" "}
+                  {allVenues.join(", ")}
+                </p>
+              )}
             </div>
           </div>
 

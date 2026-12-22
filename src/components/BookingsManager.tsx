@@ -36,11 +36,13 @@ import { ReportReviewDialog } from "@/components/ReportReviewDialog";
 import { PurposeBadge, ReportStatusBadge, StatusBadge } from "@/components/StatusBadge";
 import { formatDate, formatRange, todayISO, toHHMM } from "@/lib/campus";
 import {
+  formatGroupDateLabel,
+  groupBookings,
   reportForBooking,
   useBookings,
   useEventReports,
   useOrganizations,
-  venueCodes,
+  type BookingGroup,
   type BookingRow,
   type EventReportRow,
 } from "@/lib/data";
@@ -68,7 +70,6 @@ export function BookingsManager({
   const remove = useServerFn(deleteBookingFn);
 
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
-  const [sortMode, setSortMode] = useState<"date" | "event">("date");
   const [orgFilter, setOrgFilter] = useState<string>("all");
   const [detail, setDetail] = useState<BookingRow | null>(null);
   const [editing, setEditing] = useState<BookingRow | null>(null);
@@ -81,84 +82,51 @@ export function BookingsManager({
 
   const today = todayISO();
 
-  const rows = useMemo(() => {
+  const rows = useMemo((): BookingGroup[] => {
     const filtered = bookings
       .filter((b) =>
         scope === "own" ? b.organization_id === organizationId : true,
       )
       .filter((b) =>
         orgFilter === "all" ? true : b.organization_id === orgFilter,
-      )
-      .filter((b) =>
-        tab === "upcoming" ? b.date >= today : b.date < today,
       );
-  
-    if (sortMode === "date") {
-      return filtered.sort((a, b) =>
-        tab === "upcoming"
-          ? `${a.date}${a.start_time}`.localeCompare(
-              `${b.date}${b.start_time}`,
-            )
-          : `${b.date}${b.start_time}`.localeCompare(
-              `${a.date}${a.start_time}`,
-            ),
-      );
-    }
-  
-    const groups = new Map<string, BookingRow[]>();
-  
-    for (const booking of filtered) {
-      const key = booking.booking_group_id ?? booking.id;
-      const group = groups.get(key) ?? [];
-      group.push(booking);
-      groups.set(key, group);
-    }
-  
-    return [...groups.values()]
-      .sort((a, b) => {
-        const aFirst = [...a].sort((x, y) =>
-          `${x.date}${x.start_time}`.localeCompare(
-            `${y.date}${y.start_time}`,
-          ),
-        )[0];
-        const bFirst = [...b].sort((x, y) =>
-          `${x.date}${x.start_time}`.localeCompare(
-            `${y.date}${y.start_time}`,
-          ),
-        )[0];
-  
-        if (!aFirst || !bFirst) return 0;
 
-        return tab === "upcoming"
-          ? `${aFirst.date}${aFirst.start_time}`.localeCompare(
-              `${bFirst.date}${bFirst.start_time}`,
-            )
-          : `${bFirst.date}${bFirst.start_time}`.localeCompare(
-              `${aFirst.date}${aFirst.start_time}`,
-            );
-      })
-      .flatMap((group) =>
-        group.sort((a, b) =>
-          `${a.date}${a.start_time}`.localeCompare(
-            `${b.date}${b.start_time}`,
-          ),
-        ),
-      );
-  }, [bookings, scope, organizationId, orgFilter, tab, today, sortMode]);
+    // Group bookings booked together (shared booking_group_id) into 1 event
+    const grouped = groupBookings(filtered).filter((group) =>
+      tab === "upcoming" ? group.endDate >= today : group.endDate < today,
+    );
 
-  async function handleCancel(booking: BookingRow) {
-    if (
-      !window.confirm(
-        `Cancel this booking? The venue will be freed immediately.`,
-      )
-    ) {
+    return grouped.sort((a, b) =>
+      tab === "upcoming"
+        ? `${a.startDate}${a.primary.start_time}`.localeCompare(
+            `${b.startDate}${b.primary.start_time}`,
+          )
+        : `${b.endDate}${b.primary.start_time}`.localeCompare(
+            `${a.endDate}${a.primary.start_time}`,
+          ),
+    );
+  }, [bookings, scope, organizationId, orgFilter, tab, today]);
+
+  async function handleCancel(group: BookingGroup) {
+    const label = group.isMultiDay
+      ? `Cancel all ${group.bookings.length} days of this booking? The venue(s) will be freed immediately.`
+      : `Cancel this booking? The venue will be freed immediately.`;
+    if (!window.confirm(label)) {
       return;
     }
 
     try {
-      await cancel({ data: { bookingId: booking.id } });
+      for (const b of group.bookings) {
+        if (b.status === "confirmed") {
+          await cancel({ data: { bookingId: b.id } });
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
-      toast.success("Booking cancelled — venue is now free.");
+      toast.success(
+        group.isMultiDay
+          ? "Event bookings cancelled — venues are now free."
+          : "Booking cancelled — venue is now free.",
+      );
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -168,20 +136,24 @@ export function BookingsManager({
     }
   }
 
-  async function handleRestore(booking: BookingRow) {
+  async function handleRestore(group: BookingGroup) {
     try {
-      const result = await restore({ data: { bookingId: booking.id } });
+      for (const b of group.bookings) {
+        if (b.status !== "cancelled") continue;
+        const result = await restore({ data: { bookingId: b.id } });
 
-      if (!result.ok) {
-        const list = (result.conflicts ?? [])
-          .map(
-            (c) =>
-              `${c.venue_code} — ${c.org_abbr} ${c.start_time}–${c.end_time}`,
-          )
-          .join("; ");
+        if (!result.ok) {
+          const list = (result.conflicts ?? [])
+            .map(
+              (c) =>
+                `${c.venue_code} — ${c.org_abbr} ${c.start_time}–${c.end_time}`,
+            )
+            .join("; ");
 
-        toast.error(`Cannot restore: slot already taken (${list})`);
-        return;
+          toast.error(`Cannot restore (${formatDate(b.date)}): slot already taken (${list})`);
+          await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+          return;
+        }
       }
 
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
@@ -195,17 +167,18 @@ export function BookingsManager({
     }
   }
 
-  async function handleDelete(booking: BookingRow) {
-    if (
-      !window.confirm(
-        "Delete this booking permanently? This cannot be undone.",
-      )
-    ) {
+  async function handleDelete(group: BookingGroup) {
+    const label = group.isMultiDay
+      ? `Delete all ${group.bookings.length} days of this event permanently? This cannot be undone.`
+      : "Delete this booking permanently? This cannot be undone.";
+    if (!window.confirm(label)) {
       return;
     }
 
     try {
-      await remove({ data: { bookingId: booking.id } });
+      for (const b of group.bookings) {
+        await remove({ data: { bookingId: b.id } });
+      }
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
       toast.success("Booking deleted.");
     } catch (error) {
@@ -220,9 +193,8 @@ export function BookingsManager({
   function exportCsv() {
     const header = [
       "Organization",
-      "Date",
-      "Start",
-      "End",
+      "Dates",
+      "Timings",
       "Venues",
       "Purpose",
       "Status",
@@ -232,20 +204,28 @@ export function BookingsManager({
 
     const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
-  const lines = [
-    header.join(","),
-    ...rows.map((b) => [
-      b.organizations?.abbreviation ?? "",
-      b.date,
-      toHHMM(b.start_time),
-      toHHMM(b.end_time),
-      venueCodes(b).join(" / "),
-      b.purpose,
-      b.status,
-      b.event_done ? "yes" : "no",
-      b.permission_signed ? "yes" : "no",
-    ].map((v) => escape(String(v))).join(",")),
-  ];
+    const lines = [
+      header.join(","),
+      ...rows.map((g) => {
+        const timings = g.isMultiDay
+          ? g.bookings
+              .map((b) => `${b.date} ${toHHMM(b.start_time)}-${toHHMM(b.end_time)}`)
+              .join(" | ")
+          : `${toHHMM(g.primary.start_time)}-${toHHMM(g.primary.end_time)}`;
+        return [
+          g.primary.organizations?.abbreviation ?? "",
+          g.isMultiDay ? `${g.startDate} to ${g.endDate}` : g.startDate,
+          timings,
+          g.venueCodes.join(" / "),
+          g.primary.purpose,
+          g.overallStatus,
+          g.eventDone ? "yes" : "no",
+          g.permissionSigned ? "yes" : "no",
+        ]
+          .map((v) => escape(String(v)))
+          .join(",");
+      }),
+    ];
 
     const blob = new Blob([lines.join("\n")], {
       type: "text/csv;charset=utf-8;",
@@ -262,17 +242,19 @@ export function BookingsManager({
   }
 
   async function handleFlag(
-    booking: BookingRow,
+    group: BookingGroup,
     field: "eventDone" | "permissionSigned",
     value: boolean,
   ) {
     try {
-      await setFlags({
-        data: {
-          bookingId: booking.id,
-          [field]: value,
-        },
-      });
+      for (const b of group.bookings) {
+        await setFlags({
+          data: {
+            bookingId: b.id,
+            [field]: value,
+          },
+        });
+      }
 
       await queryClient.invalidateQueries({
         queryKey: ["bookings"],
@@ -297,30 +279,19 @@ export function BookingsManager({
 
         <div className="flex flex-wrap items-center gap-3">
           {scope === "all" ? (
-            <>
-              <Select value={orgFilter} onValueChange={setOrgFilter}>
-                <SelectTrigger className="w-[190px]">
-                  <SelectValue placeholder="Organization" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All organizations</SelectItem>
-                  {orgs.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.abbreviation}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={sortMode} onValueChange={(v) => setSortMode(v as "date" | "event")}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="date">By date</SelectItem>
-                  <SelectItem value="event">By event</SelectItem>
-                </SelectContent>
-              </Select>
-            </>
+            <Select value={orgFilter} onValueChange={setOrgFilter}>
+              <SelectTrigger className="w-[190px]">
+                <SelectValue placeholder="Organization" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All organizations</SelectItem>
+                {orgs.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.abbreviation}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
 
           <Tabs
@@ -394,10 +365,11 @@ export function BookingsManager({
                   </TableCell>
                 </TableRow>
               ) : (
-                rows.map((b) => {
+                rows.map((group) => {
+                  const b = group.primary;
                   const rep = reportForBooking(b, reports);
                   return (
-                  <TableRow key={b.id}>
+                  <TableRow key={group.key}>
                     {scope === "all" ? (
                       <TableCell className="font-semibold">
                         {b.organizations?.abbreviation}
@@ -405,18 +377,28 @@ export function BookingsManager({
                     ) : null}
 
                     <TableCell className="whitespace-nowrap">
-                      {formatDate(b.date)}
+                      {formatGroupDateLabel(group)}
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap">
-                      {formatRange(
-                        b.start_time,
-                        b.end_time,
+                      {group.isMultiDay && !group.sameTiming ? (
+                        <ul className="space-y-0.5 text-xs">
+                          {group.bookings.map((day) => (
+                            <li key={day.id}>
+                              <span className="text-muted-foreground">
+                                {formatDate(day.date).split(",")[1]?.trim() ?? day.date}:
+                              </span>{" "}
+                              {formatRange(day.start_time, day.end_time)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        formatRange(b.start_time, b.end_time)
                       )}
                     </TableCell>
 
                     <TableCell>
-                      {venueCodes(b).join(", ")}
+                      {group.venueCodes.join(", ")}
                     </TableCell>
 
                     <TableCell>
@@ -424,11 +406,11 @@ export function BookingsManager({
                     </TableCell>
 
                     <TableCell>
-                      <StatusBadge status={b.status} />
+                      <StatusBadge status={group.overallStatus} />
                     </TableCell>
 
                     <TableCell>
-                      {b.requires_report ? (
+                      {group.requiresReport ? (
                         <ReportStatusBadge
                           status={rep?.status ?? "missing"}
                           submissionType={rep?.submission_type}
@@ -440,12 +422,12 @@ export function BookingsManager({
 
                     <TableCell className="text-center">
                       <Checkbox
-                        checked={b.event_done}
+                        checked={group.eventDone}
                         aria-label="Event completed"
-                        disabled={b.status !== "confirmed"}
+                        disabled={group.overallStatus !== "confirmed"}
                         onCheckedChange={(v) =>
                           handleFlag(
-                            b,
+                            group,
                             "eventDone",
                             v === true,
                           )
@@ -455,12 +437,12 @@ export function BookingsManager({
 
                     <TableCell className="text-center">
                       <Checkbox
-                        checked={b.permission_signed}
+                        checked={group.permissionSigned}
                         aria-label="Room permission signed and submitted"
-                        disabled={b.status !== "confirmed"}
+                        disabled={group.overallStatus !== "confirmed"}
                         onCheckedChange={(v) =>
                           handleFlag(
-                            b,
+                            group,
                             "permissionSigned",
                             v === true,
                           )
@@ -477,7 +459,7 @@ export function BookingsManager({
                         View
                       </Button>
 
-                      {b.requires_report && rep ? (
+                      {group.requiresReport && rep ? (
                         <Button
                           size="sm"
                           variant="outline"
@@ -490,7 +472,7 @@ export function BookingsManager({
                       ) : null}
 
                       {scope === "own" &&
-                      b.requires_report &&
+                      group.requiresReport &&
                       rep?.status !== "approved" &&
                       !(rep?.submission_type === "cancellation" && rep.status === "pending") ? (
                         <Button
@@ -506,16 +488,18 @@ export function BookingsManager({
                         </Button>
                       ) : null}
 
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditing(b)}
-                      >
-                        Edit
-                      </Button>
+                      {!group.isMultiDay ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditing(b)}
+                        >
+                          Edit
+                        </Button>
+                      ) : null}
 
-                      {b.status === "confirmed" ? (
-                        scope === "own" && b.requires_report ? (
+                      {group.overallStatus === "confirmed" ? (
+                        scope === "own" && group.requiresReport ? (
                           <Button
                             size="sm"
                             variant="destructive"
@@ -527,7 +511,7 @@ export function BookingsManager({
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => handleCancel(b)}
+                            onClick={() => handleCancel(group)}
                           >
                             Cancel
                           </Button>
@@ -536,17 +520,17 @@ export function BookingsManager({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleRestore(b)}
+                          onClick={() => handleRestore(group)}
                         >
                           Restore
                         </Button>
                       )}
 
-                      {scope === "all" || !b.requires_report ? (
+                      {scope === "all" || !group.requiresReport ? (
                         <Button
                           size="sm"
                           variant="destructive"
-                          onClick={() => handleDelete(b)}
+                          onClick={() => handleDelete(group)}
                         >
                           Delete
                         </Button>

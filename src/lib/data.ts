@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { REPORT_BUCKET, type Purpose } from "@/lib/campus";
+import { formatDate, formatRange, REPORT_BUCKET, type Purpose } from "@/lib/campus";
 
 export type Venue = { id: string; code: string; label: string; sort_order: number };
 export type Organization = {
@@ -133,6 +133,80 @@ export function venueCodes(booking: BookingRow) {
     .map((bv) => bv.venues?.code)
     .filter((c): c is string => Boolean(c))
     .sort();
+}
+
+export type BookingGroup = {
+  key: string;
+  primary: BookingRow;
+  bookings: BookingRow[];
+  isMultiDay: boolean;
+  startDate: string;
+  endDate: string;
+  venueCodes: string[];
+  overallStatus: "confirmed" | "cancelled";
+  eventDone: boolean;
+  permissionSigned: boolean;
+  requiresReport: boolean;
+  sameTiming: boolean;
+};
+
+/** Group bookings booked together (sharing a non-null booking_group_id) into a single event entry. */
+export function groupBookings(list: BookingRow[]): BookingGroup[] {
+  const map = new Map<string, BookingRow[]>();
+  for (const booking of list) {
+    const key = booking.booking_group_id ?? booking.id;
+    const existing = map.get(key) ?? [];
+    existing.push(booking);
+    map.set(key, existing);
+  }
+
+  return [...map.entries()].map(([key, items]) => {
+    const sorted = [...items].sort((a, b) =>
+      `${a.date}${a.start_time}`.localeCompare(`${b.date}${b.start_time}`),
+    );
+    const primary = sorted[0]!;
+    const last = sorted[sorted.length - 1]!;
+    const uniqueVenues = [...new Set(sorted.flatMap((b) => venueCodes(b)))].sort();
+    const firstRange = `${primary.start_time}-${primary.end_time}`;
+    const sameTiming = sorted.every((b) => `${b.start_time}-${b.end_time}` === firstRange);
+    const hasConfirmed = sorted.some((b) => b.status === "confirmed");
+
+    return {
+      key,
+      primary,
+      bookings: sorted,
+      isMultiDay: sorted.length > 1,
+      startDate: primary.date,
+      endDate: last.date,
+      venueCodes: uniqueVenues,
+      overallStatus: hasConfirmed ? "confirmed" : "cancelled",
+      eventDone: sorted.every((b) => b.event_done),
+      permissionSigned: sorted.every((b) => b.permission_signed),
+      requiresReport: sorted.some((b) => b.requires_report),
+      sameTiming,
+    };
+  });
+}
+
+/** Returns all booking rows belonging to the same event group as `booking`. */
+export function siblingBookings(booking: BookingRow, allBookings: BookingRow[]): BookingRow[] {
+  if (!booking.booking_group_id) return [booking];
+  const siblings = allBookings
+    .filter((b) => b.booking_group_id === booking.booking_group_id)
+    .sort((a, b) => `${a.date}${a.start_time}`.localeCompare(`${b.date}${b.start_time}`));
+  return siblings.length > 0 ? siblings : [booking];
+}
+
+export function formatGroupDateLabel(group: Pick<BookingGroup, "isMultiDay" | "startDate" | "endDate" | "bookings">): string {
+  if (!group.isMultiDay) return formatDate(group.startDate);
+  return `${formatDate(group.startDate)} – ${formatDate(group.endDate)} (${group.bookings.length} days)`;
+}
+
+export function formatGroupTimeSummary(group: Pick<BookingGroup, "primary" | "sameTiming">): string {
+  if (group.sameTiming) {
+    return formatRange(group.primary.start_time, group.primary.end_time);
+  }
+  return "Different timings per day";
 }
 
 export function reportForBooking(

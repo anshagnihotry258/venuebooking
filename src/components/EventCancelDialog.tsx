@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate, formatRange } from "@/lib/campus";
-import { venueCodes, type BookingRow } from "@/lib/data";
+import { siblingBookings, useBookings, venueCodes, type BookingRow } from "@/lib/data";
 import { submitEventCancellationFn } from "@/lib/booking.functions";
 
 const REQUIRED_PHRASE = "event cancelled";
@@ -33,6 +33,7 @@ export function EventCancelDialog({
   onSubmitted?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { data: allBookings = [] } = useBookings();
   const submitCancel = useServerFn(submitEventCancellationFn);
   const [phrase, setPhrase] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -42,6 +43,12 @@ export function EventCancelDialog({
   }, [open]);
 
   if (!booking) return null;
+
+  const groupedDays = siblingBookings(booking, allBookings);
+  const isMultiDay = groupedDays.length > 1;
+  const allVenues = isMultiDay
+    ? [...new Set(groupedDays.flatMap((d) => venueCodes(d)))].sort()
+    : venueCodes(booking);
 
   const phraseMatches = phrase.trim().toLowerCase() === REQUIRED_PHRASE;
 
@@ -84,10 +91,21 @@ export function EventCancelDialog({
 
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           <p className="font-semibold break-words">{booking.purpose}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatDate(booking.date)} · {formatRange(booking.start_time, booking.end_time)} ·{" "}
-            {venueCodes(booking).join(", ")}
-          </p>
+          {isMultiDay ? (
+            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+              {groupedDays.map((day) => (
+                <li key={day.id}>
+                  {formatDate(day.date)} · {formatRange(day.start_time, day.end_time)}
+                </li>
+              ))}
+              <li className="pt-0.5 font-medium text-foreground">Venues: {allVenues.join(", ")}</li>
+            </ul>
+          ) : (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {formatDate(booking.date)} · {formatRange(booking.start_time, booking.end_time)} ·{" "}
+              {allVenues.join(", ")}
+            </p>
+          )}
         </div>
 
         <form onSubmit={handleConfirm} className="space-y-4">

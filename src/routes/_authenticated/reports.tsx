@@ -22,6 +22,8 @@ import {
 import { countWords, formatDate, formatRange } from "@/lib/campus";
 import {
   findBlockingBooking,
+  formatGroupDateLabel,
+  groupBookings,
   reportForBooking,
   useBookings,
   useEventReports,
@@ -75,13 +77,12 @@ function ReportsPage() {
     [reports, session?.organization?.id],
   );
 
-  const myRequiredBookings = useMemo(
-    () =>
-      bookings
-        .filter((b) => b.organization_id === session?.organization?.id && b.requires_report)
-        .sort((a, b) => b.date.localeCompare(a.date)),
-    [bookings, session?.organization?.id],
-  );
+  const myRequiredBookings = useMemo(() => {
+    const filtered = bookings.filter(
+      (b) => b.organization_id === session?.organization?.id && b.requires_report,
+    );
+    return groupBookings(filtered).sort((a, b) => b.startDate.localeCompare(a.startDate));
+  }, [bookings, session?.organization?.id]);
 
   if (sessionLoading) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -237,15 +238,18 @@ function ReportsPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  myRequiredBookings.map((b) => {
+                  myRequiredBookings.map((group) => {
+                    const b = group.primary;
                     const rep = reportForBooking(b, myReports);
                     return (
-                      <TableRow key={b.id}>
+                      <TableRow key={group.key}>
                         <TableCell className="max-w-[240px] truncate font-medium" title={b.purpose}>
                           {b.purpose}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">{formatDate(b.date)}</TableCell>
-                        <TableCell>{venueCodes(b).join(", ")}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatGroupDateLabel(group)}
+                        </TableCell>
+                        <TableCell>{group.venueCodes.join(", ")}</TableCell>
                         <TableCell>
                           {rep ? (
                             <Badge variant="outline">
@@ -283,7 +287,7 @@ function ReportsPage() {
                                   : "Submit Report"}
                             </Button>
                           ) : null}
-                          {!rep && b.status === "confirmed" ? (
+                          {!rep && group.overallStatus === "confirmed" ? (
                             <Button
                               size="sm"
                               variant="destructive"
