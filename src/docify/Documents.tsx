@@ -80,7 +80,7 @@ export function RoomPermissionDocument({
     { label: "Date", value: formData.date },
     { label: "Time", value: formData.time },
     { label: "Room Number", value: formData.roomNumber },
-    { label: "Department", value: formData.department },
+    { label: "Venue", value: formData.department },
     { label: "Expected participation & Audience", value: formData.audience },
   ];
 

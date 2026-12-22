@@ -1019,12 +1019,12 @@ export function DocifyBookingPage({
                 {documentType === "RoomPermission" ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label htmlFor="doc-dept">Department (for letter)</Label>
+                      <Label htmlFor="doc-dept">Venue (for letter)</Label>
                       <Input
                         id="doc-dept"
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
-                        placeholder="e.g., CSE / Mechanical / DSA"
+                        placeholder="e.g., Lecture Hall Block / Academic Block"
                       />
                     </div>
                     <div className="space-y-1.5">
