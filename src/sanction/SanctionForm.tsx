@@ -19,11 +19,13 @@ export function SanctionForm({
   onFormDataChange,
   onSubmit,
   isSubmitting,
+  lockClubName = false,
 }: {
   formData: SanctionFormData;
   onFormDataChange: (data: SanctionFormData) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  lockClubName?: boolean;
 }) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
@@ -135,13 +137,22 @@ export function SanctionForm({
           <div className="w-1/3 border-r border-black bg-gray-50 p-2.5 text-xs font-bold">
             Name of Club/Technical Society
           </div>
-          <div className="w-2/3 p-1">
+          <div className="flex w-2/3 items-center gap-2 p-1">
             <Input
               value={formData.clubName || ""}
-              onChange={(e) => handleChange("clubName", e.target.value)}
+              onChange={(e) => {
+                if (lockClubName) return;
+                handleChange("clubName", e.target.value);
+              }}
+              readOnly={lockClubName}
               placeholder="Enter Club / Society Name..."
               className="h-8 border-none bg-transparent text-sm text-black shadow-none focus-visible:ring-0"
             />
+            {lockClubName && (
+              <span className="shrink-0 pr-2 text-[10px] font-medium text-gray-500">
+                from login
+              </span>
+            )}
           </div>
         </div>
 

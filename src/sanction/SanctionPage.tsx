@@ -51,6 +51,9 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const urlRef = useRef<string | null>(null);
 
+  const loginOrgName = session?.isAdmin ? "" : (session?.organization?.name ?? "");
+  const lockClubName = Boolean(loginOrgName);
+
   const hasPrefill = Boolean(
     prefill?.bookingId ||
       prefill?.eventName ||
@@ -59,6 +62,14 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
       prefill?.time,
   );
 
+  // Always lock club name to the logged-in club once session loads (admins can edit freely)
+  useEffect(() => {
+    if (!loginOrgName) return;
+    setFormData((prev) =>
+      prev.clubName === loginOrgName ? prev : { ...prev, clubName: loginOrgName },
+    );
+  }, [loginOrgName]);
+
   // Apply one-click prefill from booking if present, else load session draft
   useEffect(() => {
     if (hasPrefill) {
@@ -66,7 +77,7 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
       setLinkedBookingId(prefill?.bookingId ?? null);
       const prefilled: SanctionFormData = {
         ...EMPTY_SANCTION_DATA,
-        clubName: prefill?.clubName ?? session?.organization?.name ?? "",
+        clubName: loginOrgName || prefill?.clubName || session?.organization?.name || "",
         eventName: prefill?.eventName ?? "",
         eventDate: prefill?.eventDate ?? "",
         venues: prefill?.venues ?? "",
@@ -80,21 +91,28 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
       const saved = window.sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<SanctionFormData>;
-        setFormData({ ...EMPTY_SANCTION_DATA, ...parsed });
+        setFormData({
+          ...EMPTY_SANCTION_DATA,
+          ...parsed,
+          clubName: loginOrgName || parsed.clubName || session?.organization?.name || "",
+        });
         return;
       }
     } catch {
       // ignore invalid session data
     }
 
-    if (session?.organization?.name) {
+    if (loginOrgName || session?.organization?.name) {
       setFormData((prev) =>
-        prev.clubName ? prev : { ...prev, clubName: session.organization?.name ?? "" },
+        prev.clubName && !loginOrgName
+          ? prev
+          : { ...prev, clubName: loginOrgName || session?.organization?.name || "" },
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hasPrefill,
+    loginOrgName,
     prefill?.bookingId,
     prefill?.clubName,
     prefill?.eventName,
@@ -135,9 +153,10 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
   }, []);
 
   function handleFormDataChange(data: SanctionFormData) {
-    setFormData(data);
+    const next = loginOrgName ? { ...data, clubName: loginOrgName } : data;
+    setFormData(next);
     try {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -150,7 +169,7 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
         id: activeSanctionId,
         organizationId: orgId,
         bookingId: linkedBookingId,
-        clubName: formData.clubName,
+        clubName: loginOrgName || formData.clubName,
         eventName: formData.eventName,
         eventDate: formData.eventDate,
         venues: formData.venues,
@@ -218,7 +237,7 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
     setActiveSanctionId(row.id);
     setLinkedBookingId(row.booking_id);
     setFormData({
-      clubName: row.club_name,
+      clubName: loginOrgName || row.club_name,
       eventName: row.event_name,
       eventDate: row.event_date,
       venues: row.venues,
@@ -240,7 +259,7 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
     setLinkedBookingId(null);
     const fresh: SanctionFormData = {
       ...EMPTY_SANCTION_DATA,
-      clubName: session?.organization?.name ?? "",
+      clubName: loginOrgName || session?.organization?.name || "",
     };
     setFormData(fresh);
     try {
@@ -316,6 +335,7 @@ export function SanctionPage({ prefill }: { prefill?: SanctionPrefill }) {
                 onFormDataChange={handleFormDataChange}
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
+                lockClubName={lockClubName}
               />
             </div>
           }
