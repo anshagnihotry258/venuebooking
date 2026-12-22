@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { todayISO } from "@/lib/campus";
-import { useBookings, useEventReports, useOrganizations } from "@/lib/data";
+import { groupBookings, useBookings, useEventReports, useOrganizations } from "@/lib/data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/all-bookings")({
@@ -67,15 +67,16 @@ function AdminConsolePage() {
 
   const today = todayISO();
   const stats = useMemo(() => {
-    const confirmed = bookings.filter((b) => b.status === "confirmed");
+    const grouped = groupBookings(bookings);
+    const confirmed = grouped.filter((g) => g.overallStatus === "confirmed");
     return {
       total: confirmed.length,
-      upcoming: confirmed.filter((b) => b.date >= today).length,
-      cancelled: bookings.length - confirmed.length,
-      done: confirmed.filter((b) => b.event_done).length,
-      pendingPermission: confirmed.filter((b) => !b.permission_signed).length,
+      upcoming: confirmed.filter((g) => g.endDate >= today).length,
+      cancelled: grouped.length - confirmed.length,
+      done: confirmed.filter((g) => g.eventDone).length,
+      pendingPermission: confirmed.filter((g) => !g.permissionSigned).length,
       pendingReports: reports.filter((r) => r.status === "pending").length,
-      clubs: new Set(confirmed.map((b) => b.organization_id)).size,
+      clubs: new Set(confirmed.map((g) => g.primary.organization_id)).size,
     };
   }, [bookings, reports, today]);
 
