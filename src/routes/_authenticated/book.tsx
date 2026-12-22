@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Ban, FileText, ShieldAlert, XCircle } from "lucide-react";
 
-import { BookingForm } from "@/components/BookingForm";
+import { DocifyBookingPage } from "@/docify/DocifyBookingPage";
 import { EventCancelDialog } from "@/components/EventCancelDialog";
 import { EventReportDialog } from "@/components/EventReportDialog";
 import { ReportReviewDialog } from "@/components/ReportReviewDialog";
@@ -254,7 +254,7 @@ function BookPage() {
           />
         </>
       ) : organizationId ? (
-        <BookingForm
+        <DocifyBookingPage
           key={`${organizationId}-${search.date ?? ""}-${search.start ?? ""}-${search.end ?? ""}-${search.venueId ?? ""}`}
           organizationId={organizationId}
           {...(initialFormValues ? { initial: initialFormValues } : {})}
