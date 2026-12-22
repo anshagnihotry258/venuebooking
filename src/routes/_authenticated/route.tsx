@@ -63,78 +63,100 @@ function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-border bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+        <div className="h-[3px] w-full bg-primary" />
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4">
+          {/* Brand */}
+          <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
             <img
               src={pecLogo}
               alt="Punjab Engineering College logo"
-              className="h-9 w-auto shrink-0 rounded-sm bg-white p-1"
+              className="h-8 w-auto shrink-0 rounded bg-white p-0.5 ring-1 ring-border/70"
             />
-
             <div className="leading-tight">
-              <p className="text-sm font-semibold tracking-wide uppercase">
-                Punjab Engineering College
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                PEC Venue Booking
               </p>
-              <p className="text-xs opacity-80">
+              <p className="max-w-[190px] truncate text-[11px] text-muted-foreground">
                 {session?.isAdmin
-                  ? "Dean of Student Affairs (Admin)"
-                  : (session?.organization?.name ?? "Organization portal")}
+                  ? "Dean of Student Affairs"
+                  : (session?.organization?.name ?? "Club & Society Portal")}
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle className="hover:bg-primary-foreground/10 text-primary-foreground" />
-            <span className="hidden rounded border border-primary-foreground/30 px-2 py-1 text-xs font-semibold sm:inline">
-              {session?.username}
-            </span>
+          </Link>
+
+          {/* Desktop single-row nav */}
+          <nav className="hidden min-w-0 items-center gap-0.5 lg:flex">
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                activeProps={{
+                  className: "bg-primary/10 text-primary font-semibold",
+                }}
+                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right actions */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ThemeToggle className="text-muted-foreground hover:bg-muted hover:text-foreground" />
+            {session?.username ? (
+              <span className="hidden rounded-full border border-border bg-muted/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-foreground sm:inline-flex">
+                {session.username}
+              </span>
+            ) : null}
             <Button
               size="sm"
               variant="ghost"
-              className="hover:bg-primary-foreground/10 hidden sm:inline-flex"
+              className="hidden h-8 px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"
               onClick={signOut}
             >
-              <LogOut className="mr-1 size-4" /> Logout
+              <LogOut className="mr-1.5 size-3.5" /> Logout
             </Button>
             <Button
               size="icon"
               variant="ghost"
-              className="hover:bg-primary-foreground/10 md:hidden"
+              className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
               aria-label="Toggle navigation"
               onClick={() => setOpen((v) => !v)}
             >
-              <Menu className="size-5" />
+              <Menu className="size-4" />
             </Button>
           </div>
         </div>
-        <div className="tricolor-rule" />
 
-
+        {/* Mobile / tablet dropdown nav */}
         <nav
           className={cn(
-            "border-t border-primary-foreground/15 bg-primary/95",
-            open ? "block" : "hidden md:block",
+            "border-t border-border bg-card px-3 py-2 lg:hidden",
+            open ? "block" : "hidden",
           )}
         >
-          <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-2 py-2 text-sm md:flex-row md:items-center">
+          <ul className="flex flex-col gap-0.5 text-sm">
             {links.map((link) => (
               <li key={link.to}>
                 <Link
                   to={link.to}
                   onClick={() => setOpen(false)}
-                  activeProps={{ className: "bg-primary-foreground/15 font-semibold" }}
-                  className="hover:bg-primary-foreground/10 block rounded px-3 py-2"
+                  activeProps={{
+                    className: "bg-primary/10 text-primary font-semibold",
+                  }}
+                  className="block rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {link.label}
                 </Link>
               </li>
             ))}
-            <li className="md:hidden">
+            <li className="mt-1 border-t border-border pt-1 sm:hidden">
               <button
                 onClick={signOut}
-                className="hover:bg-primary-foreground/10 block w-full rounded px-3 py-2 text-left"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                Logout
+                <LogOut className="size-3.5" /> Logout
               </button>
             </li>
           </ul>
