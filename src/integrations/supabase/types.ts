@@ -56,6 +56,7 @@ export type Database = {
           organization_id: string
           permission_signed: boolean
           purpose: string
+          requires_report: boolean
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
           updated_at: string
@@ -71,6 +72,7 @@ export type Database = {
           organization_id: string
           permission_signed?: boolean
           purpose: string
+          requires_report?: boolean
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
           updated_at?: string
@@ -86,6 +88,7 @@ export type Database = {
           organization_id?: string
           permission_signed?: boolean
           purpose?: string
+          requires_report?: boolean
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
           updated_at?: string
@@ -93,6 +96,90 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "bookings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_reports: {
+        Row: {
+          admin_notes: string | null
+          booking_group_id: string | null
+          booking_id: string
+          cancellation_phrase: string | null
+          club_name: string
+          created_at: string
+          description: string
+          event_name: string
+          id: string
+          image_paths: string[]
+          organization_id: string
+          pdf_path: string | null
+          pocs: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sanction_photo_path: string | null
+          status: string
+          submission_type: string
+          updated_at: string
+          video_link: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          booking_group_id?: string | null
+          booking_id: string
+          cancellation_phrase?: string | null
+          club_name: string
+          created_at?: string
+          description?: string
+          event_name: string
+          id?: string
+          image_paths?: string[]
+          organization_id: string
+          pdf_path?: string | null
+          pocs?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sanction_photo_path?: string | null
+          status?: string
+          submission_type?: string
+          updated_at?: string
+          video_link?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          booking_group_id?: string | null
+          booking_id?: string
+          cancellation_phrase?: string | null
+          club_name?: string
+          created_at?: string
+          description?: string
+          event_name?: string
+          id?: string
+          image_paths?: string[]
+          organization_id?: string
+          pdf_path?: string | null
+          pocs?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sanction_photo_path?: string | null
+          status?: string
+          submission_type?: string
+          updated_at?: string
+          video_link?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reports_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_reports_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -238,13 +325,56 @@ export type Database = {
       claim_organization: { Args: { _abbr: string }; Returns: Json }
       create_booking: {
         Args: {
-          booking_group_id?: string | null
+          _booking_group_id?: string | null
           _date: string
           _end: string
           _organization_id: string
           _purpose: string
           _start: string
           _venue_ids: string[]
+        }
+        Returns: Json
+      }
+      get_blocking_booking: {
+        Args: {
+          _ignore_group_id?: string | null
+          _organization_id: string
+        }
+        Returns: {
+          admin_notes: string | null
+          booking_date: string
+          booking_group_id: string | null
+          booking_id: string
+          event_name: string
+          report_id: string | null
+          report_status: string | null
+          submission_type: string | null
+        }[]
+      }
+      review_event_report: {
+        Args: {
+          _admin_notes?: string | null
+          _decision: string
+          _report_id: string
+        }
+        Returns: Json
+      }
+      submit_event_cancellation: {
+        Args: {
+          _booking_id: string
+          _phrase: string
+        }
+        Returns: Json
+      }
+      submit_event_report: {
+        Args: {
+          _booking_id: string
+          _description: string
+          _image_paths: string[]
+          _pdf_path: string
+          _pocs: string
+          _sanction_photo_path?: string | null
+          _video_link?: string | null
         }
         Returns: Json
       }

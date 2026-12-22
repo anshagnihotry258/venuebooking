@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { AdminReportsTable } from "@/components/AdminReportsTable";
 import { BookingsManager } from "@/components/BookingsManager";
 import { BookingForm } from "@/components/BookingForm";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -18,8 +19,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { todayISO } from "@/lib/campus";
-import { useBookings, useOrganizations } from "@/lib/data";
+import { useBookings, useEventReports, useOrganizations } from "@/lib/data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/all-bookings")({
@@ -29,13 +31,13 @@ export const Route = createFileRoute("/_authenticated/all-bookings")({
       {
         name: "description",
         content:
-          "Administrator console for PEC Chandigarh: view every club booking, track completed events and signed room permissions, and manage reservations.",
+          "Administrator console for PEC Chandigarh: view every club booking, approve post-event reports and cancellations, and manage reservations.",
       },
       { property: "og:title", content: "Admin Console — PEC Venue Booking" },
       {
         property: "og:description",
         content:
-          "Cross-organization booking control for the Dean of Student Affairs office.",
+          "Cross-organization booking and report approval control for the Dean of Student Affairs office.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -58,6 +60,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
 function AdminConsolePage() {
   const { data: session, isLoading } = useSession();
   const { data: bookings = [] } = useBookings();
+  const { data: reports = [] } = useEventReports();
   const { data: orgs = [] } = useOrganizations();
   const [newFor, setNewFor] = useState<string>("");
   const [open, setOpen] = useState(false);
@@ -71,9 +74,10 @@ function AdminConsolePage() {
       cancelled: bookings.length - confirmed.length,
       done: confirmed.filter((b) => b.event_done).length,
       pendingPermission: confirmed.filter((b) => !b.permission_signed).length,
+      pendingReports: reports.filter((r) => r.status === "pending").length,
       clubs: new Set(confirmed.map((b) => b.organization_id)).size,
     };
-  }, [bookings, today]);
+  }, [bookings, reports, today]);
 
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -95,8 +99,8 @@ function AdminConsolePage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Admin console</h1>
           <p className="text-sm text-muted-foreground">
-            Every club and society booking on campus — edit, cancel, book on behalf of a club, and
-            track whether the event was held and the room permission was signed.
+            Manage every club and society booking on campus, review post-event reports &amp;
+            cancellations, and approve clubs to unlock their next venue booking.
           </p>
         </div>
         <Button
@@ -109,19 +113,36 @@ function AdminConsolePage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
         <Stat label="Confirmed bookings" value={stats.total} />
         <Stat label="Upcoming" value={stats.upcoming} />
         <Stat label="Cancelled" value={stats.cancelled} />
+        <Stat label="Pending reports" value={stats.pendingReports} />
         <Stat label="Events marked done" value={stats.done} />
         <Stat label="Permission pending" value={stats.pendingPermission} />
         <Stat label="Active clubs" value={stats.clubs} />
       </div>
 
-      <BookingsManager scope="all" />
+      <Tabs defaultValue="bookings" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="bookings">All Bookings</TabsTrigger>
+          <TabsTrigger value="reports">
+            Reports &amp; Approvals
+            {stats.pendingReports > 0 ? ` (${stats.pendingReports})` : ""}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="bookings">
+          <BookingsManager scope="all" />
+        </TabsContent>
+
+        <TabsContent value="reports">
+          <AdminReportsTable />
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>New booking on behalf of a club</DialogTitle>
           </DialogHeader>

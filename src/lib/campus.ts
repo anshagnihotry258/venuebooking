@@ -52,3 +52,14 @@ export function minutesBetween(start: string, end: string) {
   };
   return toMin(end) - toMin(start);
 }
+
+/** Count whitespace-separated words (not characters). */
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+}
+
+export const MIN_REPORT_WORDS = 100;
+export const REPORT_BUCKET = "event-reports";
+

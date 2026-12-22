@@ -4,9 +4,11 @@ import { LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 
 import pecLogo from "@/assets/pec-logo.png";
+import { StatusBar } from "@/components/StatusBar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/session";
+import { ThemeToggle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 
@@ -20,14 +22,17 @@ export const Route = createFileRoute("/_authenticated")({
   component: AppShell,
 });
 
-const NAV = [
+type NavItem = { to: string; label: string };
+
+const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/book", label: "Book a Venue" },
   { to: "/availability", label: "Availability" },
   { to: "/calendar", label: "Calendar" },
   { to: "/my-bookings", label: "My Bookings" },
+  { to: "/reports", label: "Reports" },
   { to: "/account", label: "Account" },
-] as const;
+];
 
 function AppShell() {
   const { data: session } = useSession();
@@ -42,12 +47,12 @@ function AppShell() {
     navigate({ to: "/", replace: true });
   }
 
-  const links = session?.isAdmin
-  ? NAV.filter((link) => link.to !== "/my-bookings").concat({
-      to: "/all-bookings",
-      label: "Admin Console",
-    })
-  : NAV;
+  const links: NavItem[] = session?.isAdmin
+    ? [
+        ...NAV.filter((link) => link.to !== "/my-bookings"),
+        { to: "/all-bookings", label: "Admin Console" },
+      ]
+    : NAV;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -72,6 +77,7 @@ function AppShell() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle className="hover:bg-primary-foreground/10 text-primary-foreground" />
             <span className="hidden rounded border border-primary-foreground/30 px-2 py-1 text-xs font-semibold sm:inline">
               {session?.username}
             </span>
@@ -127,6 +133,8 @@ function AppShell() {
           </ul>
         </nav>
       </header>
+
+      <StatusBar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />

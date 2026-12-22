@@ -30,13 +30,19 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BookingDetailDialog } from "@/components/BookingDetailDialog";
 import { BookingForm } from "@/components/BookingForm";
-import { PurposeBadge, StatusBadge } from "@/components/StatusBadge";
+import { EventCancelDialog } from "@/components/EventCancelDialog";
+import { EventReportDialog } from "@/components/EventReportDialog";
+import { ReportReviewDialog } from "@/components/ReportReviewDialog";
+import { PurposeBadge, ReportStatusBadge, StatusBadge } from "@/components/StatusBadge";
 import { formatDate, formatRange, todayISO, toHHMM } from "@/lib/campus";
 import {
+  reportForBooking,
   useBookings,
+  useEventReports,
   useOrganizations,
   venueCodes,
   type BookingRow,
+  type EventReportRow,
 } from "@/lib/data";
 import {
   cancelBookingFn,
@@ -53,6 +59,7 @@ export function BookingsManager({
   organizationId?: string | null;
 }) {
   const { data: bookings = [], isLoading } = useBookings();
+  const { data: reports = [] } = useEventReports();
   const { data: orgs = [] } = useOrganizations();
   const queryClient = useQueryClient();
   const cancel = useServerFn(cancelBookingFn);
@@ -65,6 +72,12 @@ export function BookingsManager({
   const [orgFilter, setOrgFilter] = useState<string>("all");
   const [detail, setDetail] = useState<BookingRow | null>(null);
   const [editing, setEditing] = useState<BookingRow | null>(null);
+  const [reportTarget, setReportTarget] = useState<{
+    booking: BookingRow;
+    report?: EventReportRow | undefined;
+  } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<BookingRow | null>(null);
+  const [viewingReport, setViewingReport] = useState<EventReportRow | null>(null);
 
   const today = todayISO();
 
@@ -114,6 +127,8 @@ export function BookingsManager({
           ),
         )[0];
   
+        if (!aFirst || !bFirst) return 0;
+
         return tab === "upcoming"
           ? `${aFirst.date}${aFirst.start_time}`.localeCompare(
               `${bFirst.date}${bFirst.start_time}`,
@@ -346,6 +361,7 @@ export function BookingsManager({
                 <TableHead>Venue(s)</TableHead>
                 <TableHead>Purpose</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Report</TableHead>
                 <TableHead className="text-center">
                   Event done
                 </TableHead>
@@ -362,7 +378,7 @@ export function BookingsManager({
               {isLoading ? (
                 <TableRow>
                   <TableCell
-                    colSpan={9}
+                    colSpan={10}
                     className="text-muted-foreground"
                   >
                     Loading bookings…
@@ -371,14 +387,16 @@ export function BookingsManager({
               ) : rows.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={9}
+                    colSpan={10}
                     className="text-muted-foreground"
                   >
                     No {tab} bookings.
                   </TableCell>
                 </TableRow>
               ) : (
-                rows.map((b) => (
+                rows.map((b) => {
+                  const rep = reportForBooking(b, reports);
+                  return (
                   <TableRow key={b.id}>
                     {scope === "all" ? (
                       <TableCell className="font-semibold">
@@ -407,6 +425,17 @@ export function BookingsManager({
 
                     <TableCell>
                       <StatusBadge status={b.status} />
+                    </TableCell>
+
+                    <TableCell>
+                      {b.requires_report ? (
+                        <ReportStatusBadge
+                          status={rep?.status ?? "missing"}
+                          submissionType={rep?.submission_type}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Exempt</span>
+                      )}
                     </TableCell>
 
                     <TableCell className="text-center">
@@ -448,6 +477,35 @@ export function BookingsManager({
                         View
                       </Button>
 
+                      {b.requires_report && rep ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setViewingReport(rep)}
+                        >
+                          {scope === "all" && rep.status === "pending"
+                            ? "Review Report"
+                            : "Report"}
+                        </Button>
+                      ) : null}
+
+                      {scope === "own" &&
+                      b.requires_report &&
+                      rep?.status !== "approved" &&
+                      !(rep?.submission_type === "cancellation" && rep.status === "pending") ? (
+                        <Button
+                          size="sm"
+                          variant={rep?.status === "rejected" ? "default" : "outline"}
+                          onClick={() => setReportTarget({ booking: b, report: rep })}
+                        >
+                          {rep?.status === "rejected"
+                            ? "Resubmit"
+                            : rep
+                              ? "Edit Report"
+                              : "Submit Report"}
+                        </Button>
+                      ) : null}
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -457,13 +515,23 @@ export function BookingsManager({
                       </Button>
 
                       {b.status === "confirmed" ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleCancel(b)}
-                        >
-                          Cancel
-                        </Button>
+                        scope === "own" && b.requires_report ? (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => setCancelTarget(b)}
+                          >
+                            Event Cancelled
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleCancel(b)}
+                          >
+                            Cancel
+                          </Button>
+                        )
                       ) : (
                         <Button
                           size="sm"
@@ -474,16 +542,19 @@ export function BookingsManager({
                         </Button>
                       )}
 
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => handleDelete(b)}
-                      >
-                        Delete
-                      </Button>
+                      {scope === "all" || !b.requires_report ? (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => handleDelete(b)}
+                        >
+                          Delete
+                        </Button>
+                      ) : null}
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -495,11 +566,31 @@ export function BookingsManager({
         onOpenChange={(o) => !o && setDetail(null)}
       />
 
+      <EventReportDialog
+        booking={reportTarget?.booking ?? null}
+        existingReport={reportTarget?.report}
+        open={Boolean(reportTarget)}
+        onOpenChange={(o) => !o && setReportTarget(null)}
+      />
+
+      <EventCancelDialog
+        booking={cancelTarget}
+        open={Boolean(cancelTarget)}
+        onOpenChange={(o) => !o && setCancelTarget(null)}
+      />
+
+      <ReportReviewDialog
+        report={viewingReport}
+        open={Boolean(viewingReport)}
+        onOpenChange={(o) => !o && setViewingReport(null)}
+        isAdmin={scope === "all"}
+      />
+
       <Dialog
         open={Boolean(editing)}
         onOpenChange={(o) => !o && setEditing(null)}
       >
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               Edit booking — {editing?.organizations?.abbreviation}

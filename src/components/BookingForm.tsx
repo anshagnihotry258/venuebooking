@@ -118,7 +118,7 @@ export function BookingForm({
         const found: DatedConflict[] = [];
         for (const timing of timings) {
           const { conflicts: dayConflicts } = await checkConflicts({ data: { date: timing.date, start: timing.start, end: timing.end, venueIds } });
-          found.push(...dayConflicts.map((c) => ({ ...c, date: timing.date })));
+          found.push(...(dayConflicts ?? []).map((c) => ({ ...c, date: timing.date })));
         }
         if (found.length > 0) {
           setConflicts(found);
@@ -129,6 +129,14 @@ export function BookingForm({
         let firstId = "";
         for (const timing of timings) {
           const result = await create({ data: { organizationId, purpose: purpose.trim(), date: timing.date, start: timing.start, end: timing.end, venueIds, bookingGroupId } });
+          if (result.blocked) {
+            toast.error(result.blocking_reason ?? "Submit your previous event report and wait for admin approval before booking another venue.");
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["bookings"] }),
+              queryClient.invalidateQueries({ queryKey: ["event_reports"] }),
+            ]);
+            return;
+          }
           if (!result.ok) {
             setConflicts((result.conflicts ?? []).map((c) => ({ ...c, date: timing.date })));
             toast.error("Range booking rejected — venue clash detected.");
@@ -146,7 +154,7 @@ export function BookingForm({
           days: dates.length,
           start: timings[0]?.start ?? start,
           end: timings[0]?.end ?? end,
-          timings: sameTime ? undefined : timings,
+          ...(sameTime ? {} : { timings }),
           venues: venues.filter((v) => venueIds.includes(v.id)).map((v) => v.code).join(", "),
           updated: false,
         });
@@ -156,6 +164,14 @@ export function BookingForm({
       }
       const payload = { organizationId, purpose: purpose.trim(), date, start, end, venueIds };
       const result = bookingId ? await update({ data: { ...payload, bookingId } }) : await create({ data: payload });
+      if (result.blocked) {
+        toast.error(result.blocking_reason ?? "Submit your previous event report and wait for admin approval before booking another venue.");
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["bookings"] }),
+          queryClient.invalidateQueries({ queryKey: ["event_reports"] }),
+        ]);
+        return;
+      }
       if (!result.ok) {
         setConflicts(result.conflicts ?? []);
         toast.error("Booking rejected — venue clash detected.");

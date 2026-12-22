@@ -20,6 +20,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { usernameToEmail } from "@/lib/campus";
+import { ThemeToggle } from "@/lib/theme";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -132,20 +133,23 @@ function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col bg-background">
       <header className="border-b border-border bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-4">
-          <img
-            src={pecLogo}
-            alt="Punjab Engineering College logo"
-            className="h-12 w-auto rounded-sm bg-white p-1.5"
-          />
-          <div>
-            <p className="text-sm font-semibold tracking-wide uppercase">
-              Office of Dean of Student Affairs
-            </p>
-            <p className="text-xs opacity-85">
-              Punjab Engineering College (Deemed to be University), Chandigarh
-            </p>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
+          <div className="flex items-center gap-4">
+            <img
+              src={pecLogo}
+              alt="Punjab Engineering College logo"
+              className="h-12 w-auto rounded-sm bg-white p-1.5"
+            />
+            <div>
+              <p className="text-sm font-semibold tracking-wide uppercase">
+                Office of Dean of Student Affairs
+              </p>
+              <p className="text-xs opacity-85">
+                Punjab Engineering College (Deemed to be University), Chandigarh
+              </p>
+            </div>
           </div>
+          <ThemeToggle className="hover:bg-primary-foreground/10 text-primary-foreground" />
         </div>
       </header>
       <div className="tricolor-rule" />
