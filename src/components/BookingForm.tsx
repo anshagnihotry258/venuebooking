@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { formatDate, formatRange, todayISO, type Purpose } from "@/lib/campus";
+import { formatDate, formatRange, todayISO, bookingAdvanceMessage, earliestBookingDateISO, MIN_BOOKING_ADVANCE_DAYS, type Purpose } from "@/lib/campus";
 import { useOrganizations, useVenues } from "@/lib/data";
 import { BookingConfirmation, type ConfirmedBooking } from "@/components/BookingConfirmation";
 import { checkBookingConflictsFn, createBookingFn, updateBookingFn, type Conflict } from "@/lib/booking.functions";
@@ -58,7 +58,12 @@ export function BookingForm({
   const update = useServerFn(updateBookingFn);
   const checkConflicts = useServerFn(checkBookingConflictsFn);
   const [purpose, setPurpose] = useState(initial?.purpose ?? "");
-  const [date, setDate] = useState(initial?.date ?? todayISO());
+  const earliestDate = earliestBookingDateISO();
+  const [date, setDate] = useState(() => {
+    const suggested = initial?.date ?? (bookingId ? todayISO() : earliestDate);
+    if (bookingId) return suggested;
+    return suggested >= earliestDate ? suggested : earliestDate;
+  });
   const [endDate, setEndDate] = useState(initial?.endDate ?? "");
   const [start, setStart] = useState(initial?.start ?? "10:00");
   const [end, setEnd] = useState(initial?.end ?? "12:00");
@@ -89,6 +94,14 @@ export function BookingForm({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setConflicts([]);
+    // New bookings need at least 3 days' notice. When editing an existing
+    // booking, keeping its current date is always allowed; changing to a new
+    // date must respect the same 3-day minimum.
+    const dateChanged = !bookingId || date !== initial?.date;
+    if (dateChanged && date < earliestDate) {
+      toast.error(bookingAdvanceMessage(earliestDate));
+      return;
+    }
     if (venueIds.length === 0) {
       toast.error("Select at least one venue.");
       return;
@@ -205,7 +218,7 @@ export function BookingForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="date">{bookingId ? "Date" : "Start date"}</Label>
-          <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          <Input id="date" type="date" min={bookingId ? undefined : earliestDate} value={date} onChange={(e) => setDate(e.target.value)} required />
         </div>
         {!bookingId ? (
           <div className="space-y-2">
@@ -213,6 +226,11 @@ export function BookingForm({
             <Input id="endDate" type="date" min={date} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
         ) : null}
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          {bookingId
+            ? `Keep the current date, or move it to ${formatDate(earliestDate)} or later (minimum ${MIN_BOOKING_ADVANCE_DAYS} days' notice).`
+            : `Rooms must be booked at least ${MIN_BOOKING_ADVANCE_DAYS} days in advance. Earliest bookable date: ${formatDate(earliestDate)}.`}
+        </p>
       </div>
       {!bookingId && endDate && endDate > date ? (
         <div className="space-y-4 rounded-md border border-border bg-muted/40 p-4">

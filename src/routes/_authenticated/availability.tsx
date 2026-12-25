@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatRange, todayISO } from "@/lib/campus";
+import {
+  earliestBookingDateISO,
+  formatDate,
+  formatRange,
+  MIN_BOOKING_ADVANCE_DAYS,
+} from "@/lib/campus";
 import { useBookings, useVenues, venueCodes, type BookingRow } from "@/lib/data";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -41,11 +46,13 @@ function AvailabilityPage() {
   const { data: venues = [] } = useVenues();
   const { data: bookings = [], isLoading } = useBookings();
 
-  const [date, setDate] = useState(todayISO());
+  const earliestBookable = earliestBookingDateISO();
+  const [date, setDate] = useState(earliestBookable);
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("12:00");
 
   const validRange = end > start;
+  const canBook = date >= earliestBookable;
 
   const rows = useMemo(() => {
     const dayBookings = bookings.filter(
@@ -65,6 +72,7 @@ function AvailabilityPage() {
   const freeCount = rows.filter((r) => r.clashes.length === 0).length;
 
   function bookVenue(venueId: string) {
+    if (!canBook) return;
     navigate({
       to: "/book",
       search: {
@@ -96,6 +104,9 @@ function AvailabilityPage() {
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
+            <p className="text-xs text-muted-foreground">
+              Earliest bookable date: {formatDate(earliestBookable)}
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="av-start">From</Label>
@@ -123,7 +134,14 @@ function AvailabilityPage() {
       {!validRange ? (
         <p className="text-sm text-destructive">End time must be after start time.</p>
       ) : (
-        <Card>
+        <>
+          {!canBook ? (
+            <p className="text-sm text-destructive">
+              Rooms must be booked at least {MIN_BOOKING_ADVANCE_DAYS} days in
+              advance. Choose {formatDate(earliestBookable)} or later to book.
+            </p>
+          ) : null}
+          <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">
               {formatRange(start, end)} · {freeCount} of {rows.length} venues free
@@ -137,14 +155,15 @@ function AvailabilityPage() {
                 {rows.map(({ venue, clashes, rest }) => {
                   const disabledByAdmin = venue.booking_enabled === false && !session?.isAdmin;
                   const free = clashes.length === 0 && !disabledByAdmin;
+                  const bookable = free && canBook;
                   return (
                     <div
                       key={venue.id}
-                      onClick={free ? () => bookVenue(venue.id) : undefined}
-                      role={free ? "button" : undefined}
-                      tabIndex={free ? 0 : undefined}
+                      onClick={bookable ? () => bookVenue(venue.id) : undefined}
+                      role={bookable ? "button" : undefined}
+                      tabIndex={bookable ? 0 : undefined}
                       onKeyDown={
-                        free
+                        bookable
                           ? (e) => {
                               if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
@@ -158,7 +177,9 @@ function AvailabilityPage() {
                         disabledByAdmin
                           ? "border-border bg-muted/60 opacity-80"
                           : free
-                            ? "cursor-pointer border-border bg-card hover:border-primary hover:bg-primary/5"
+                            ? bookable
+                              ? "cursor-pointer border-border bg-card hover:border-primary hover:bg-primary/5"
+                              : "border-border bg-card"
                             : "border-destructive/40 bg-destructive/5",
                       )}
                     >
@@ -218,6 +239,12 @@ function AvailabilityPage() {
                             type="button"
                             size="sm"
                             variant="outline"
+                            disabled={!canBook}
+                            title={
+                              !canBook
+                                ? `Bookings require at least ${MIN_BOOKING_ADVANCE_DAYS} days' notice.`
+                                : undefined
+                            }
                             className="h-7 w-full text-xs"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -236,6 +263,7 @@ function AvailabilityPage() {
             )}
           </CardContent>
         </Card>
+        </>
       )}
     </div>
   );

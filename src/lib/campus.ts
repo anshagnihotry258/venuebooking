@@ -64,6 +64,56 @@ export const MIN_REPORT_WORDS = 100;
 export const MIN_REPORT_IMAGES = 4;
 export const REPORT_BUCKET = "event-reports";
 
+/** Minimum number of days between today and the event date for room bookings. */
+export const MIN_BOOKING_ADVANCE_DAYS = 3;
+export const CAMPUS_TIME_ZONE = "Asia/Kolkata";
+
+/**
+ * Today's date (YYYY-MM-DD) in the campus timezone. Used for booking rules so
+ * client and server agree even when the server runs in UTC.
+ */
+export function campusTodayISO(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CAMPUS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** Add calendar days to a YYYY-MM-DD date string without timezone drift. */
+export function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + days));
+  const month = `${date.getUTCMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getUTCDate()}`.padStart(2, "0");
+  return `${date.getUTCFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Earliest date a room/venue can be booked. Example: if today is the 1st,
+ * the earliest bookable date is the 4th (3 days further).
+ */
+export function earliestBookingDateISO(now: Date = new Date()): string {
+  return addDaysISO(campusTodayISO(now), MIN_BOOKING_ADVANCE_DAYS);
+}
+
+/** Earliest date a new/updated booking date is allowed. */
+export function isBookingDateAllowed(
+  dateISO: string,
+  now: Date = new Date(),
+): boolean {
+  return dateISO >= earliestBookingDateISO(now);
+}
+
+export function bookingAdvanceMessage(earliestISO?: string): string {
+  const earliest = earliestISO ?? earliestBookingDateISO();
+  return `Rooms must be booked at least ${MIN_BOOKING_ADVANCE_DAYS} days in advance. Earliest bookable date is ${formatDate(earliest)}.`;
+}
+
 export const ADMIN_CONTACT_NAME = "Ansh";
 export const ADMIN_CONTACT_PHONE = "7259490848";
 export const ADMIN_CONTACT_TEXT = `For any changes, contact Admin - ${ADMIN_CONTACT_NAME} (${ADMIN_CONTACT_PHONE})`;

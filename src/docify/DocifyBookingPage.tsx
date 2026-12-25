@@ -36,9 +36,11 @@ import {
 } from "@/components/ui/tooltip";
 import {
   ADMIN_CONTACT_TEXT,
+  bookingAdvanceMessage,
+  earliestBookingDateISO,
   formatDate,
   formatRange,
-  todayISO,
+  MIN_BOOKING_ADVANCE_DAYS,
   type Purpose,
 } from "@/lib/campus";
 import {
@@ -130,6 +132,7 @@ export function DocifyBookingPage({
   const checkConflicts = useServerFn(checkBookingConflictsFn);
   const attachPdf = useServerFn(attachPermissionPdfFn);
   const isAdmin = Boolean(session?.isAdmin);
+  const minBookingDate = earliestBookingDateISO();
 
   const selectedOrg = orgs.find((o) => o.id === organizationId);
   const auditoriumVenue = useMemo(
@@ -158,7 +161,10 @@ export function DocifyBookingPage({
   const [audience, setAudience] = useState("");
   const [additionalVenue, setAdditionalVenue] = useState("");
 
-  const [date, setDate] = useState(initial?.date ?? todayISO());
+  const [date, setDate] = useState(() => {
+    const suggested = initial?.date ?? minBookingDate;
+    return suggested >= minBookingDate ? suggested : minBookingDate;
+  });
   const [endDate, setEndDate] = useState("");
   const [start, setStart] = useState(initial?.start ?? "10:00");
   const [end, setEnd] = useState(initial?.end ?? "12:00");
@@ -369,6 +375,11 @@ export function DocifyBookingPage({
   async function handleBook(mode: "book" | "both") {
     setConflicts([]);
 
+    if (date < minBookingDate) {
+      toast.error(bookingAdvanceMessage(minBookingDate));
+      return;
+    }
+
     if (!eventName.trim()) {
       toast.error("Please enter the Event Name before booking.");
       return;
@@ -385,10 +396,6 @@ export function DocifyBookingPage({
     }
 
     const isRange = Boolean(endDate && endDate > date);
-    if (!isAdmin && date < todayISO()) {
-      toast.error(`Cannot book a venue for a past date. ${ADMIN_CONTACT_TEXT}.`);
-      return;
-    }
     if (endDate && endDate < date) {
       toast.error("End date must be on or after the start date.");
       return;
@@ -830,7 +837,7 @@ export function DocifyBookingPage({
                     <Input
                       id="doc-date"
                       type="date"
-                      {...(!isAdmin ? { min: todayISO() } : {})}
+                      min={minBookingDate}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
@@ -847,6 +854,14 @@ export function DocifyBookingPage({
                     />
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Rooms must be booked at least {MIN_BOOKING_ADVANCE_DAYS} days in
+                  advance. Earliest bookable date:{" "}
+                  <span className="font-medium text-foreground">
+                    {formatDate(minBookingDate)}
+                  </span>
+                  .
+                </p>
 
                 {/* Time selection (uniform or per-day) */}
                 {rangeDates.length > 1 ? (

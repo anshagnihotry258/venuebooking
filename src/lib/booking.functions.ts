@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { bookingAdvanceMessage, earliestBookingDateISO } from "@/lib/campus";
 
 export type Conflict = {
   venue_code: string;
@@ -59,6 +60,11 @@ export const createBookingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: CreateInput) => input)
   .handler(async ({ data, context }): Promise<BookingResult> => {
+    const earliest = earliestBookingDateISO();
+    if (data.date < earliest) {
+      throw new Error(bookingAdvanceMessage(earliest));
+    }
+
     const { data: result, error } = await context.supabase.rpc("create_booking", {
       _organization_id: data.organizationId,
       _purpose: data.purpose,
@@ -77,6 +83,20 @@ export const updateBookingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: UpdateInput) => input)
   .handler(async ({ data, context }): Promise<BookingResult> => {
+    // Editing an existing booking may keep its original date (even if it is
+    // now within the 3-day window); any new date must satisfy the lead time.
+    const { data: existing, error: existingError } = await context.supabase
+      .from("bookings")
+      .select("date")
+      .eq("id", data.bookingId)
+      .maybeSingle();
+    if (existingError) throw new Error(existingError.message);
+
+    const earliest = earliestBookingDateISO();
+    if (existing && data.date !== existing.date && data.date < earliest) {
+      throw new Error(bookingAdvanceMessage(earliest));
+    }
+
     const { data: result, error } = await context.supabase.rpc("update_booking", {
       _booking_id: data.bookingId,
       _purpose: data.purpose,
