@@ -158,7 +158,7 @@ export const SanctionWorkspace = forwardRef<SanctionWorkspaceHandle, Props>(
         initialLeftPercent={50}
         className="h-full"
         left={
-          <div className="h-full min-h-0 overflow-y-auto rounded-lg border border-gray-300 bg-white p-5 shadow-lg sm:p-8">
+          <div className="glass-panel h-full min-h-0 overflow-y-auto rounded-lg border border-gray-300 bg-white p-5 shadow-lg sm:p-8">
             <SanctionForm
               formData={formData}
               onFormDataChange={handleFormDataChange}

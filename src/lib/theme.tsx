@@ -1,10 +1,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Moon, Palette, Sun } from "lucide-react";
+import { Check, Contrast, Landmark, Moon, Palette, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-export type Theme = "light" | "dark" | "emerald";
+export type Theme = "light" | "editorial" | "contrast" | "dark" | "emerald" | "glass";
 
-const THEME_ORDER: Theme[] = ["light", "dark", "emerald"];
+const THEME_ORDER: Theme[] = ["light", "editorial", "contrast", "dark", "emerald", "glass"];
+const VALID_THEMES: readonly Theme[] = THEME_ORDER;
 const STORAGE_KEY = "pec-roombooking-theme";
 
 type ThemeContextValue = {
@@ -19,12 +28,17 @@ function applyThemeClasses(theme: Theme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark" || theme === "emerald");
   root.classList.toggle("theme-emerald", theme === "emerald");
+  root.classList.toggle("theme-glass", theme === "glass");
+  root.classList.toggle("theme-editorial", theme === "editorial");
+  root.classList.toggle("theme-contrast", theme === "contrast");
 }
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "dark" || stored === "emerald") return stored;
+  if (stored && (VALID_THEMES as readonly string[]).includes(stored)) {
+    return stored as Theme;
+  }
   return "light";
 }
 
@@ -64,34 +78,59 @@ export function useTheme() {
   return ctx;
 }
 
-const THEME_META: Record<Theme, { label: string; nextLabel: string }> = {
-  light: { label: "Default", nextLabel: "Dark mode" },
-  dark: { label: "Dark", nextLabel: "Graphite Emerald" },
-  emerald: { label: "Graphite Emerald", nextLabel: "Default" },
-};
+const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: "light", label: "Default", icon: Sun },
+  { value: "editorial", label: "Institutional Editorial", icon: Landmark },
+  { value: "contrast", label: "High Contrast", icon: Contrast },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "emerald", label: "Graphite Emerald", icon: Palette },
+  { value: "glass", label: "Glassmorphism", icon: Sparkles },
+];
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, toggleTheme } = useTheme();
-  const meta = THEME_META[theme];
-  const tip = `Theme: ${meta.label} — Click for ${meta.nextLabel}`;
+  const { theme, setTheme } = useTheme();
+  const current = THEMES.find((item) => item.value === theme) ?? {
+    value: "light" as const,
+    label: "Default",
+    icon: Sun,
+  };
+  const CurrentIcon = current.icon;
 
   return (
-    <Button
-      type="button"
-      size="icon"
-      variant="ghost"
-      onClick={toggleTheme}
-      className={className}
-      aria-label={tip}
-      title={tip}
-    >
-      {theme === "light" ? (
-        <Moon className="size-4" />
-      ) : theme === "dark" ? (
-        <Palette className="size-4" />
-      ) : (
-        <Sun className="size-4" />
-      )}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className={className}
+          aria-label={`Theme: ${current.label}. Change theme`}
+          title={`Theme: ${current.label} — Change theme`}
+        >
+          <CurrentIcon className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Appearance
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {THEMES.map((option) => {
+          const Icon = option.icon;
+          const active = option.value === theme;
+          return (
+            <DropdownMenuItem
+              key={option.value}
+              onSelect={() => setTheme(option.value)}
+              className="cursor-pointer gap-2"
+            >
+              <Icon className="size-4 opacity-80" />
+              <span className="flex-1">{option.label}</span>
+              {active ? <Check className="size-4 text-primary" /> : null}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

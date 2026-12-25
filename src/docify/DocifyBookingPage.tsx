@@ -77,7 +77,7 @@ const DocifyToolbar = memo(function DocifyToolbar({
   onDocumentTypeChange: (next: DocifyDocumentType) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
+    <div className="glass-toolbar flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
       <div className="flex items-center gap-2.5">
         <FileText className="size-5 shrink-0 text-primary" />
         <div>
@@ -654,12 +654,12 @@ export function DocifyBookingPage({
         />
 
         {/* Main Side-by-Side Workspace (50/50 + draggable middle slider) */}
-        <div className="rounded-lg bg-muted/50 p-2 lg:h-[calc(100vh-210px)]">
+        <div className="glass-well rounded-lg bg-muted/50 p-2 lg:h-[calc(100vh-210px)]">
           <SplitPane
             initialLeftPercent={50}
             className="h-full"
             left={
-              <div className="h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-md sm:p-6">
+              <div className="glass-panel h-full min-h-0 overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-md sm:p-6">
             {documentType === "Letter" ? (
               <div className="space-y-4">
                 <div className="space-y-1.5">

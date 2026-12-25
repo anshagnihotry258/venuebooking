@@ -131,8 +131,8 @@ function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-border bg-primary text-primary-foreground">
+    <main className="glass-app flex min-h-screen flex-col bg-background">
+      <header className="glass-header-brand border-b border-border bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
           <div className="flex items-center gap-4">
             <img
@@ -190,8 +190,11 @@ function LoginPage() {
                     <Label htmlFor="username">Username (abbreviation)</Label>
                     <Input
                       id="username"
-                      autoCapitalize="characters"
-                      placeholder="e.g. ASME"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder="e.g. ASME or asme"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       required
@@ -213,6 +216,7 @@ function LoginPage() {
                     Sign in
                   </Button>
                   <p className="text-xs text-muted-foreground">
+                    Usernames are not case-sensitive — asme, Asme and ASME all work.
                     Clubs and societies sign in with their abbreviation (ASME, ACM, IEEE…).
                     Administrators use the credentials issued by the Office of Dean of
                     Student Affairs.

@@ -50,7 +50,7 @@ const SanctionToolbar = memo(function SanctionToolbar({
   onSaveDraft: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 shadow-sm">
+    <div className="glass-toolbar flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 shadow-sm">
       <div className="flex items-center gap-2 text-xs sm:text-sm">
         <span className="font-semibold">
           {activeSanctionId ? "Editing Saved Sanction" : "New Sanction Form"}

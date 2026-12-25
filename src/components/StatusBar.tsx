@@ -184,7 +184,7 @@ export function StatusBar() {
           </div>
 
           <Button asChild size="sm" variant="outline" className="h-7 bg-background/80 text-xs">
-            <Link to="/reports">
+            <Link to="/account">
               {status === "rejected" ? (
                 <>
                   <AlertTriangle className="mr-1 size-3" /> Edit &amp; Resubmit
@@ -192,7 +192,7 @@ export function StatusBar() {
               ) : status === "pending" ? (
                 "View Status"
               ) : (
-                "Go to Reports"
+                "Go to Account"
               )}
             </Link>
           </Button>

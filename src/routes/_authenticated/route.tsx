@@ -59,11 +59,11 @@ function AppShell() {
         { to: "/club-status", label: "Club Status" },
         { to: "/all-bookings", label: "Admin Console" },
       ]
-    : NAV;
+    : NAV.filter((link) => link.to !== "/reports");
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <div className="glass-app flex min-h-screen flex-col bg-background">
+      <header className="glass-header sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
         <div className="h-[3px] w-full bg-primary" />
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4">
           {/* Brand */}
@@ -86,7 +86,7 @@ function AppShell() {
           </Link>
 
           {/* Desktop single-row nav */}
-          <nav className="hidden min-w-0 items-center gap-0.5 lg:flex">
+          <nav className="hidden min-w-0 flex-1 items-center gap-0 overflow-x-auto [scrollbar-width:none] lg:flex 2xl:gap-0.5 [&::-webkit-scrollbar]:hidden">
             {links.map((link) => (
               <Link
                 key={link.to}
@@ -94,7 +94,7 @@ function AppShell() {
                 activeProps={{
                   className: "bg-primary/10 text-primary font-semibold",
                 }}
-                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground 2xl:px-2.5"
               >
                 {link.label}
               </Link>
@@ -105,7 +105,7 @@ function AppShell() {
           <div className="flex shrink-0 items-center gap-1.5">
             <ThemeToggle className="text-muted-foreground hover:bg-muted hover:text-foreground" />
             {session?.username ? (
-              <span className="hidden rounded-full border border-border bg-muted/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-foreground sm:inline-flex">
+              <span className="hidden rounded-full border border-border bg-muted/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-foreground 2xl:inline-flex">
                 {session.username}
               </span>
             ) : null}
@@ -132,7 +132,7 @@ function AppShell() {
         {/* Mobile / tablet dropdown nav */}
         <nav
           className={cn(
-            "border-t border-border bg-card px-3 py-2 lg:hidden",
+            "glass-nav border-t border-border bg-card px-3 py-2 lg:hidden",
             open ? "block" : "hidden",
           )}
         >

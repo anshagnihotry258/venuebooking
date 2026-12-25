@@ -126,7 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('pec-roombooking-theme');if(t==='dark'||t==='emerald'){document.documentElement.classList.add('dark');}if(t==='emerald'){document.documentElement.classList.add('theme-emerald');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('pec-roombooking-theme');if(t==='dark'||t==='emerald'){document.documentElement.classList.add('dark');}if(t==='emerald'){document.documentElement.classList.add('theme-emerald');}if(t==='glass'){document.documentElement.classList.add('theme-glass');}if(t==='editorial'){document.documentElement.classList.add('theme-editorial');}if(t==='contrast'){document.documentElement.classList.add('theme-contrast');}}catch(e){}})();`,
           }}
         />
         <HeadContent />

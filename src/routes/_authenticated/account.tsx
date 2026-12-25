@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ClubReportsSection } from "@/components/ClubReportsSection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,7 @@ function AccountPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Account settings</h1>
         <p className="text-sm text-muted-foreground">
@@ -87,6 +88,8 @@ function AccountPage() {
           {session?.organization ? ` · ${session.organization.name}` : ""}
         </p>
       </div>
+
+      {session && !session.isAdmin ? <ClubReportsSection /> : null}
 
       <Card className="max-w-md">
         <CardHeader>

@@ -220,6 +220,430 @@
   border-color: oklch(1 0 0 / 0.2);
 }
 
+/* 4th theme: Frosted Glass (warm ivory + PEC red/gold/amber ambient glow) */
+.theme-glass {
+  --radius: 0.75rem;
+  --background: oklch(0.972 0.012 85);
+  --foreground: oklch(0.23 0.02 40);
+  --card: oklch(1 0 0 / 0.56);
+  --card-foreground: oklch(0.23 0.02 40);
+  --popover: oklch(0.995 0.005 85 / 0.9);
+  --popover-foreground: oklch(0.23 0.02 40);
+  --primary: oklch(0.47 0.165 30);
+  --primary-foreground: oklch(0.99 0.008 90);
+  --secondary: oklch(0.95 0.018 85 / 0.75);
+  --secondary-foreground: oklch(0.35 0.09 35);
+  --muted: oklch(0.945 0.014 85 / 0.7);
+  --muted-foreground: oklch(0.43 0.022 50);
+  --accent: oklch(0.83 0.14 87 / 0.8);
+  --accent-foreground: oklch(0.28 0.05 60);
+  --destructive: oklch(0.53 0.19 27);
+  --destructive-foreground: oklch(0.99 0.008 90);
+  --success: oklch(0.5 0.11 155);
+  --success-foreground: oklch(0.99 0.008 90);
+  --warning: oklch(0.75 0.14 80);
+  --warning-foreground: oklch(0.26 0.04 60);
+  --border: oklch(0.5 0.03 55 / 0.18);
+  --input: oklch(0.5 0.03 55 / 0.24);
+  --ring: oklch(0.55 0.16 32);
+  --chart-1: oklch(0.47 0.165 30);
+  --chart-2: oklch(0.83 0.14 87);
+  --chart-3: oklch(0.5 0.11 155);
+  --chart-4: oklch(0.62 0.14 55);
+  --chart-5: oklch(0.51 0.02 50);
+  --sidebar: oklch(1 0 0 / 0.62);
+  --sidebar-foreground: oklch(0.23 0.02 40);
+  --sidebar-primary: oklch(0.47 0.165 30);
+  --sidebar-primary-foreground: oklch(0.99 0.008 90);
+  --sidebar-accent: oklch(0.94 0.02 85 / 0.8);
+  --sidebar-accent-foreground: oklch(0.28 0.05 60);
+  --sidebar-border: oklch(0.5 0.03 55 / 0.18);
+  --sidebar-ring: oklch(0.55 0.16 32);
+
+  --glass-bg: oklch(1 0 0 / 0.56);
+  --glass-bg-strong: oklch(1 0 0 / 0.76);
+  --glass-bg-soft: oklch(1 0 0 / 0.36);
+  --glass-popover: oklch(0.995 0.005 85 / 0.9);
+  --glass-border: oklch(1 0 0 / 0.72);
+  --glass-border-soft: oklch(0.5 0.03 55 / 0.14);
+  --glass-highlight: oklch(1 0 0 / 0.85);
+  --glass-blur: 18px;
+  --glass-input-bg: oklch(1 0 0 / 0.7);
+  --glass-shadow:
+    0 8px 32px oklch(0.32 0.06 40 / 0.1), inset 0 1px 0 var(--glass-highlight);
+  --glass-shadow-lg:
+    0 24px 64px oklch(0.28 0.06 38 / 0.22), inset 0 1px 0 var(--glass-highlight);
+}
+
+.theme-glass body {
+  background-color: oklch(0.965 0.014 85);
+  background-image:
+    radial-gradient(55rem 38rem at 8% -8%, oklch(0.71 0.16 30 / 0.34), transparent 62%),
+    radial-gradient(48rem 34rem at 98% 2%, oklch(0.86 0.16 88 / 0.5), transparent 62%),
+    radial-gradient(46rem 40rem at 86% 100%, oklch(0.76 0.12 55 / 0.28), transparent 64%),
+    radial-gradient(42rem 36rem at 2% 98%, oklch(0.8 0.08 205 / 0.22), transparent 64%);
+  background-attachment: fixed;
+}
+
+.theme-glass .glass-app {
+  background-color: transparent;
+}
+
+/* Header + navigation */
+.theme-glass .glass-header {
+  background-color: oklch(1 0 0 / 0.56);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  backdrop-filter: blur(20px) saturate(1.45);
+  box-shadow: 0 6px 24px oklch(0.32 0.05 40 / 0.08);
+}
+
+.theme-glass .glass-header > div:first-child {
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+}
+
+.theme-glass .glass-header-brand {
+  background-color: oklch(0.43 0.155 30 / 0.82);
+  border-color: oklch(1 0 0 / 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 8px 32px oklch(0.25 0.08 30 / 0.25);
+}
+
+.theme-glass .glass-nav {
+  background-color: oklch(1 0 0 / 0.35);
+  border-color: var(--glass-border);
+}
+
+/* Cards, toolbars, and large form/preview panels */
+.theme-glass .glass-card,
+.theme-glass .glass-panel,
+.theme-glass .glass-toolbar {
+  background-color: var(--glass-bg);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  box-shadow: var(--glass-shadow);
+}
+
+.theme-glass .glass-card {
+  background-image: linear-gradient(135deg, oklch(1 0 0 / 0.3), transparent 45%);
+}
+
+.theme-glass .glass-panel {
+  background-color: var(--glass-bg-strong);
+}
+
+.theme-glass .glass-toolbar {
+  background-color: oklch(1 0 0 / 0.62);
+}
+
+.theme-glass .glass-well {
+  background-color: oklch(1 0 0 / 0.22);
+  border: 1px solid oklch(1 0 0 / 0.38);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35);
+}
+
+/* Floating layers: dialogs, popovers, menus, sheets, toasts */
+.theme-glass .glass-dialog,
+.theme-glass .glass-popover,
+.theme-glass .glass-sheet,
+.theme-glass .glass-toast {
+  background-color: var(--glass-popover);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: var(--glass-shadow-lg);
+}
+
+.theme-glass .glass-overlay {
+  background-color: oklch(0.28 0.03 40 / 0.32);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* Tabs + form controls stay readable: near-solid inputs on frosted panels */
+.theme-glass .glass-tabs {
+  background-color: oklch(1 0 0 / 0.45);
+  border: 1px solid var(--glass-border-soft);
+}
+
+.theme-glass .glass-tabs [role="tab"][data-state="active"] {
+  background-color: oklch(1 0 0 / 0.88);
+}
+
+.theme-glass input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.theme-glass textarea,
+.theme-glass [role="combobox"] {
+  background-color: var(--glass-input-bg);
+  border-color: var(--glass-border-soft);
+}
+
+.theme-glass input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus-visible,
+.theme-glass textarea:focus-visible {
+  background-color: oklch(1 0 0 / 0.88);
+}
+
+.theme-glass footer {
+  background-color: oklch(1 0 0 / 0.22);
+  border-color: var(--glass-border-soft);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .theme-glass .glass-card,
+  .theme-glass .glass-panel,
+  .theme-glass .glass-toolbar,
+  .theme-glass .glass-dialog,
+  .theme-glass .glass-popover,
+  .theme-glass .glass-sheet,
+  .theme-glass .glass-toast,
+  .theme-glass .glass-header,
+  .theme-glass .glass-header-brand {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: oklch(1 0 0 / 0.94);
+  }
+}
+
+/* 5th theme: Institutional Editorial (Swiss paper + ink + PEC red/gold) */
+.theme-editorial {
+  --radius: 0.125rem;
+  --background: oklch(0.972 0.012 88);
+  --foreground: oklch(0.19 0.015 45);
+  --card: oklch(0.996 0.005 88);
+  --card-foreground: oklch(0.19 0.015 45);
+  --popover: oklch(0.996 0.005 88);
+  --popover-foreground: oklch(0.19 0.015 45);
+  --primary: oklch(0.43 0.17 29);
+  --primary-foreground: oklch(0.99 0.008 90);
+  --secondary: oklch(0.94 0.018 86);
+  --secondary-foreground: oklch(0.25 0.04 40);
+  --muted: oklch(0.94 0.014 86);
+  --muted-foreground: oklch(0.41 0.022 50);
+  --accent: oklch(0.84 0.15 88);
+  --accent-foreground: oklch(0.22 0.04 60);
+  --destructive: oklch(0.49 0.2 27);
+  --destructive-foreground: oklch(0.99 0.008 90);
+  --success: oklch(0.42 0.1 155);
+  --success-foreground: oklch(0.99 0.008 90);
+  --warning: oklch(0.78 0.14 80);
+  --warning-foreground: oklch(0.22 0.04 60);
+  --border: oklch(0.84 0.02 80);
+  --input: oklch(0.68 0.025 75);
+  --ring: oklch(0.43 0.17 29);
+  --chart-1: oklch(0.43 0.17 29);
+  --chart-2: oklch(0.84 0.15 88);
+  --chart-3: oklch(0.42 0.1 155);
+  --chart-4: oklch(0.62 0.14 55);
+  --chart-5: oklch(0.41 0.022 50);
+  --sidebar: oklch(0.19 0.015 45);
+  --sidebar-foreground: oklch(0.98 0.008 90);
+  --sidebar-primary: oklch(0.84 0.15 88);
+  --sidebar-primary-foreground: oklch(0.22 0.04 60);
+  --sidebar-accent: oklch(0.28 0.03 42);
+  --sidebar-accent-foreground: oklch(0.98 0.008 90);
+  --sidebar-border: oklch(0.3 0.02 45);
+  --sidebar-ring: oklch(0.84 0.15 88);
+}
+
+.theme-editorial body {
+  background-color: oklch(0.972 0.012 88);
+  background-image: linear-gradient(180deg, oklch(0.99 0.007 88) 0%, oklch(0.962 0.014 86) 100%);
+  background-attachment: fixed;
+}
+
+.theme-editorial .glass-header {
+  background-color: oklch(0.996 0.005 88 / 0.97);
+  border-bottom: 2px solid oklch(0.19 0.015 45);
+  box-shadow: none;
+}
+
+.theme-editorial .glass-header > div:first-child {
+  background: linear-gradient(90deg, var(--primary) 0 78%, var(--accent) 78% 100%);
+}
+
+.theme-editorial .glass-header-brand {
+  background-color: oklch(0.36 0.15 29);
+  border-bottom: 3px solid oklch(0.84 0.15 88);
+}
+
+.theme-editorial .glass-header nav a[data-status="active"] {
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.theme-editorial h1 {
+  letter-spacing: -0.02em;
+}
+
+.theme-editorial .glass-card {
+  box-shadow:
+    0 1px 0 oklch(0.19 0.015 45 / 0.06),
+    0 10px 24px -18px oklch(0.3 0.03 50 / 0.45);
+}
+
+.theme-editorial thead th {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(0.32 0.02 48);
+}
+
+.theme-editorial thead tr {
+  border-bottom: 1px solid oklch(0.19 0.015 45 / 0.45);
+}
+
+/* 6th theme: High Contrast (accessible black/white with strong focus) */
+.theme-contrast {
+  --radius: 0.25rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.12 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.12 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.12 0 0);
+  --primary: oklch(0.38 0.18 29);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.93 0 0);
+  --secondary-foreground: oklch(0.12 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.26 0 0);
+  --accent: oklch(0.88 0.17 92);
+  --accent-foreground: oklch(0.12 0 0);
+  --destructive: oklch(0.38 0.2 27);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.32 0.11 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.58 0.15 68);
+  --warning-foreground: oklch(0.12 0 0);
+  --border: oklch(0.12 0 0);
+  --input: oklch(0.12 0 0);
+  --ring: oklch(0.32 0.16 258);
+  --chart-1: oklch(0.38 0.18 29);
+  --chart-2: oklch(0.82 0.16 80);
+  --chart-3: oklch(0.32 0.11 155);
+  --chart-4: oklch(0.32 0.16 258);
+  --chart-5: oklch(0.26 0 0);
+  --sidebar: oklch(0.12 0 0);
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.88 0.17 92);
+  --sidebar-primary-foreground: oklch(0.12 0 0);
+  --sidebar-accent: oklch(0.24 0 0);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0);
+  --sidebar-ring: oklch(0.88 0.17 92);
+}
+
+.theme-contrast body {
+  background-color: oklch(1 0 0);
+  background-image: none;
+}
+
+.theme-contrast .glass-header {
+  background-color: oklch(1 0 0);
+  border-bottom: 2px solid oklch(0.12 0 0);
+  box-shadow: none;
+}
+
+.theme-contrast .glass-header > div:first-child {
+  background: var(--primary);
+}
+
+.theme-contrast .glass-header-brand {
+  background-color: oklch(0.38 0.18 29);
+  border-bottom: 3px solid oklch(0.82 0.16 80);
+}
+
+.theme-contrast .glass-header nav a {
+  color: oklch(0.12 0 0);
+}
+
+.theme-contrast .glass-header nav a:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-contrast .glass-header nav a[data-status="active"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-contrast .glass-header button {
+  border: 1.5px solid oklch(0.12 0 0);
+  color: oklch(0.12 0 0);
+}
+
+.theme-contrast .glass-header button:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-contrast .glass-header-brand button {
+  border: 1.5px solid oklch(1 0 0 / 0.85);
+  color: oklch(1 0 0);
+}
+
+.theme-contrast .glass-header-brand button:hover {
+  background-color: oklch(1 0 0 / 0.16);
+  color: oklch(1 0 0);
+}
+
+.theme-contrast .glass-card {
+  box-shadow: none;
+}
+
+.theme-contrast .border {
+  border-width: 2px;
+}
+
+.theme-contrast button.bg-secondary {
+  border: 2px solid oklch(0.12 0 0);
+}
+
+.theme-contrast input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.theme-contrast textarea,
+.theme-contrast [role="combobox"] {
+  border-width: 2px;
+  border-color: oklch(0.12 0 0);
+  background-color: oklch(1 0 0);
+  color: oklch(0.12 0 0);
+}
+
+.theme-contrast input::placeholder,
+.theme-contrast textarea::placeholder {
+  color: oklch(0.35 0 0);
+}
+
+.theme-contrast [role="checkbox"] {
+  border-width: 2px;
+  border-color: oklch(0.12 0 0);
+}
+
+.theme-contrast thead tr {
+  border-bottom-width: 2px;
+  border-color: oklch(0.12 0 0);
+}
+
+.theme-contrast :where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  [role="combobox"],
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="checkbox"],
+  [tabindex]
+):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
