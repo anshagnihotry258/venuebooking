@@ -3,9 +3,11 @@ import { usePdfPreview } from "./usePdfPreview";
 
 type Props = {
   generateBlob: () => Promise<Blob>;
-  /** Pass a stable key (e.g. JSON.stringify of form state) so the hook can
-   * debounce per-component. Not required if only one preview per page. */
-  previewKey?: string;
+  /**
+   * Serialized snapshot of everything the PDF depends on (all relevant form
+   * fields). The hook watches this value and regenerates 400ms after it changes.
+   */
+  previewKey: string;
 };
 
 /**
@@ -15,7 +17,7 @@ type Props = {
  * toggle is shown — the PDF regenerates 400ms after the user stops typing.
  */
 export function LivePdfPreview({ generateBlob, previewKey }: Props) {
-  const { pdfUrl, isGenerating, refreshPreview } = usePdfPreview(generateBlob, previewKey);
+  const { pdfUrl } = usePdfPreview(generateBlob, previewKey);
 
   return (
     <div className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg lg:min-h-0">

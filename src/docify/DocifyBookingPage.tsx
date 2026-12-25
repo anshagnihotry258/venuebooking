@@ -1141,7 +1141,17 @@ export function DocifyBookingPage({
             )}
               </div>
             }
-            right={<LivePdfPreview generateBlob={generatePdfBlob} />}
+            right={
+              <LivePdfPreview
+                generateBlob={generatePdfBlob}
+                previewKey={JSON.stringify({
+                  documentType,
+                  roomPdfData,
+                  auditoriumPdfData,
+                  letterData,
+                })}
+              />
+            }
           />
         </div>
 

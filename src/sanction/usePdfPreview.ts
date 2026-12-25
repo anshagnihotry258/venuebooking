@@ -7,11 +7,11 @@ const PREVIOUS_URL_REVOKE_MS = 4000;
  * 400ms setTimeout-debounced PDF generation for a single preview component.
  * All state stays inside this hook (called by LivePdfPreview), so regenerating
  * the PDF updates only the PDF pane — never the form, toolbar, or page lists.
- * 
- * Auto-refresh is always on (400ms debounce after typing). The Refresh Preview
- * button and Auto-refresh toggle have been removed; the PDF updates in place.
+ *
+ * Auto-refresh is always on: whenever `previewKey` changes (i.e. the user edits
+ * a form field), a 400ms timer regenerates the PDF in place.
  */
-export function usePdfPreview(generateBlob: () => Promise<Blob>, previewKey: string = "") {
+export function usePdfPreview(generateBlob: () => Promise<Blob>, previewKey: string) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 

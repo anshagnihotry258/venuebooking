@@ -169,7 +169,10 @@ export const SanctionWorkspace = forwardRef<SanctionWorkspaceHandle, Props>(
           </div>
         }
         right={
-          <LivePdfPreview generateBlob={generateBlob} />
+          <LivePdfPreview
+            generateBlob={generateBlob}
+            previewKey={JSON.stringify(formData)}
+          />
         }
       />
     );
