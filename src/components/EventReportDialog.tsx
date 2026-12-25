@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FileText, ImagePlus, Link2, Loader2, Trash2, Upload, X } from "lucide-react";
+import { FileText, ImagePlus, Link2, Loader2, Trash2, Upload, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   countWords,
   formatDate,
   formatRange,
+  MIN_REPORT_IMAGES,
   MIN_REPORT_WORDS,
 } from "@/lib/campus";
 import {
@@ -63,6 +64,7 @@ export function EventReportDialog({
 
   const [description, setDescription] = useState("");
   const [pocs, setPocs] = useState("");
+  const [studentCount, setStudentCount] = useState("");
   const [videoLink, setVideoLink] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [existingPdfPath, setExistingPdfPath] = useState<string | null>(null);
@@ -77,6 +79,11 @@ export function EventReportDialog({
     const isReport = existingReport?.submission_type === "report";
     setDescription(isReport ? (existingReport?.description ?? "") : "");
     setPocs(isReport ? (existingReport?.pocs ?? "") : "");
+    setStudentCount(
+      isReport && existingReport?.student_count != null
+        ? String(existingReport.student_count)
+        : "",
+    );
     setVideoLink(isReport ? (existingReport?.video_link ?? "") : "");
     setExistingPdfPath(isReport ? (existingReport?.pdf_path ?? null) : null);
     setExistingImagePaths(isReport ? (existingReport?.image_paths ?? []) : []);
@@ -99,6 +106,12 @@ export function EventReportDialog({
   const wordCount = countWords(description);
   const wordsOk = wordCount >= MIN_REPORT_WORDS;
   const totalImages = existingImagePaths.length + newImages.length;
+  const imagesOk = totalImages >= MIN_REPORT_IMAGES;
+  const parsedStudentCount = Number(studentCount.trim());
+  const studentsOk =
+    studentCount.trim() !== "" &&
+    Number.isInteger(parsedStudentCount) &&
+    parsedStudentCount > 0;
   const hasPdf = Boolean(pdfFile || existingPdfPath);
 
   function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
@@ -142,12 +155,18 @@ export function EventReportDialog({
       toast.error("Please enter the Points of Contact (POCs).");
       return;
     }
+    if (!studentsOk) {
+      toast.error("Please enter the exact number of students who attended (a whole number).");
+      return;
+    }
     if (!hasPdf) {
       toast.error("Uploading the report PDF is mandatory.");
       return;
     }
-    if (totalImages < 1) {
-      toast.error("Please upload at least one event image.");
+    if (!imagesOk) {
+      toast.error(
+        `Please upload at least ${MIN_REPORT_IMAGES} event images (currently ${totalImages}).`,
+      );
       return;
     }
     const cleanVideo = videoLink.trim();
@@ -185,6 +204,7 @@ export function EventReportDialog({
           bookingId: booking.id,
           description: description.trim(),
           pocs: pocs.trim(),
+          studentCount: parsedStudentCount,
           pdfPath,
           imagePaths: allImagePaths,
           sanctionPhotoPath: sanctionPath,
@@ -322,6 +342,28 @@ export function EventReportDialog({
             />
           </div>
 
+          {/* Exact student count */}
+          <div className="space-y-2">
+            <Label htmlFor="report-students" className="flex items-center gap-1.5">
+              <Users className="size-4" />
+              Exact Number of Students <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="report-students"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={studentCount}
+              onChange={(e) => setStudentCount(e.target.value)}
+              placeholder="Enter the exact number of students who attended"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              Enter the exact headcount of students who participated in the event.
+            </p>
+          </div>
+
           {/* Mandatory PDF upload */}
           <div className="space-y-2">
             <Label htmlFor="report-pdf">
@@ -374,8 +416,13 @@ export function EventReportDialog({
               <Label htmlFor="report-images">
                 Event Images <span className="text-destructive">*</span>
               </Label>
-              <span className="text-xs text-muted-foreground">
-                {totalImages} image{totalImages === 1 ? "" : "s"} selected
+              <span
+                className={cn(
+                  "text-xs font-medium",
+                  imagesOk ? "text-success" : "text-destructive",
+                )}
+              >
+                {totalImages} / {MIN_REPORT_IMAGES} images minimum
               </span>
             </div>
             <div className="space-y-3 rounded-md border border-dashed border-border bg-muted/30 p-3">
@@ -386,6 +433,9 @@ export function EventReportDialog({
                 <ImagePlus className="size-4" />
                 Add Images
               </label>
+              <p className="text-xs text-muted-foreground">
+                Clubs must upload at least {MIN_REPORT_IMAGES} event images.
+              </p>
               <Input
                 id="report-images"
                 type="file"

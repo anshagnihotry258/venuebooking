@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -50,7 +50,7 @@ import {
 import { uploadReportFile, useOrganizations, useVenues } from "@/lib/data";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { PaperViewer } from "@/sanction/PaperViewer";
+import { LivePdfPreview } from "@/sanction/LivePdfPreview";
 import {
   datesInRange,
   EMPTY_LETTER_DATA,
@@ -63,6 +63,52 @@ import {
 } from "./types";
 
 type DatedConflict = Conflict & { date?: string };
+
+const MemoBookingConfirmation = memo(BookingConfirmation);
+
+/** Memoized so typing in the form never re-renders the page toolbar. */
+const DocifyToolbar = memo(function DocifyToolbar({
+  documentType,
+  onDocumentTypeChange,
+}: {
+  documentType: DocifyDocumentType;
+  onDocumentTypeChange: (next: DocifyDocumentType) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
+      <div className="flex items-center gap-2.5">
+        <FileText className="size-5 shrink-0 text-primary" />
+        <div>
+          <h2 className="text-sm font-semibold leading-tight">
+            Docify Permission &amp; Venue Booking
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Fill once on the left — live permission letter preview updates on the right.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Label htmlFor="doc-type" className="text-xs font-medium whitespace-nowrap">
+          Document Type:
+        </Label>
+        <Select
+          value={documentType}
+          onValueChange={(v) => onDocumentTypeChange(v as DocifyDocumentType)}
+        >
+          <SelectTrigger id="doc-type" className="h-8 w-[210px] text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="RoomPermission">Room Permission</SelectItem>
+            <SelectItem value="AuditoriumPermission">Auditorium Permission</SelectItem>
+            <SelectItem value="Letter">Application Letter</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+});
 
 export function DocifyBookingPage({
   organizationId,
@@ -124,13 +170,12 @@ export function DocifyBookingPage({
   const [letterData, setLetterData] = useState<LetterPdfData>(EMPTY_LETTER_DATA);
 
   // Preview & action states
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<DatedConflict[]>([]);
   const [actionBusy, setActionBusy] = useState<
     "pdf" | "book" | "both" | null
   >(null);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking | null>(null);
-  const urlRef = useRef<string | null>(null);
+  const closeConfirmation = useCallback(() => setConfirmed(null), []);
 
   // Keep society synced when org changes
   useEffect(() => {
@@ -153,15 +198,18 @@ export function DocifyBookingPage({
   );
 
   // When switching between RoomPermission and AuditoriumPermission, keep venue selection valid
-  function handleDocumentTypeChange(next: DocifyDocumentType) {
-    setDocumentType(next);
-    setConflicts([]);
-    if (next === "AuditoriumPermission" && auditoriumVenue) {
-      setVenueIds([auditoriumVenue.id]);
-    } else if (next === "RoomPermission" && auditoriumVenue) {
-      setVenueIds((prev) => prev.filter((id) => id !== auditoriumVenue.id));
-    }
-  }
+  const handleDocumentTypeChange = useCallback(
+    (next: DocifyDocumentType) => {
+      setDocumentType(next);
+      setConflicts([]);
+      if (next === "AuditoriumPermission" && auditoriumVenue) {
+        setVenueIds([auditoriumVenue.id]);
+      } else if (next === "RoomPermission" && auditoriumVenue) {
+        setVenueIds((prev) => prev.filter((id) => id !== auditoriumVenue.id));
+      }
+    },
+    [auditoriumVenue],
+  );
 
   const rangeDates = useMemo(
     () => (endDate && endDate > date ? datesInRange(date, endDate) : []),
@@ -288,38 +336,6 @@ export function DocifyBookingPage({
     }
     return pdf(<docs.LetterDocument formData={letterData} />).toBlob();
   }
-
-  // Live debounced preview
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      try {
-        const blob = await generatePdfBlob();
-        if (!active) return;
-        const nextUrl = URL.createObjectURL(blob);
-        const prevUrl = urlRef.current;
-        if (prevUrl) {
-          window.setTimeout(() => URL.revokeObjectURL(prevUrl), 4000);
-        }
-        urlRef.current = nextUrl;
-        setPdfUrl(nextUrl);
-      } catch (error) {
-        console.error("Docify PDF preview error:", error);
-      }
-    }, 450);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentType, roomPdfData, auditoriumPdfData, letterData]);
-
-  useEffect(() => {
-    return () => {
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    };
-  }, []);
 
   async function downloadCurrentPdf() {
     const blob = await generatePdfBlob();
@@ -624,39 +640,11 @@ export function DocifyBookingPage({
   return (
     <TooltipProvider delayDuration={150}>
       <div className="space-y-4">
-        {/* Top Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-2.5">
-            <FileText className="size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-sm font-semibold leading-tight">
-                Docify Permission &amp; Venue Booking
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Fill once on the left — live permission letter preview updates on the right.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Label htmlFor="doc-type" className="text-xs font-medium whitespace-nowrap">
-              Document Type:
-            </Label>
-            <Select
-              value={documentType}
-              onValueChange={(v) => handleDocumentTypeChange(v as DocifyDocumentType)}
-            >
-              <SelectTrigger id="doc-type" className="h-8 w-[210px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="RoomPermission">Room Permission</SelectItem>
-                <SelectItem value="AuditoriumPermission">Auditorium Permission</SelectItem>
-                <SelectItem value="Letter">Application Letter</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        {/* Top Toolbar (memoized so typing doesn't re-render it) */}
+        <DocifyToolbar
+          documentType={documentType}
+          onDocumentTypeChange={handleDocumentTypeChange}
+        />
 
         {/* Main Side-by-Side Workspace (50/50 + draggable middle slider) */}
         <div className="rounded-lg bg-muted/50 p-2 lg:h-[calc(100vh-210px)]">
@@ -1153,25 +1141,13 @@ export function DocifyBookingPage({
             )}
               </div>
             }
-            right={
-              <div className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-lg border border-border bg-white shadow-md lg:min-h-0">
-                {pdfUrl ? (
-                  <PaperViewer url={pdfUrl} />
-                ) : (
-                  <div className="flex h-full min-h-[480px] items-center justify-center">
-                    <div className="animate-pulse text-sm text-gray-500">
-                      Generating PDF Preview...
-                    </div>
-                  </div>
-                )}
-              </div>
-            }
+            right={<LivePdfPreview generateBlob={generatePdfBlob} />}
           />
         </div>
 
-        <BookingConfirmation
+        <MemoBookingConfirmation
           booking={confirmed}
-          onClose={() => setConfirmed(null)}
+          onClose={closeConfirmation}
         />
       </div>
     </TooltipProvider>

@@ -176,6 +176,7 @@ export const submitEventReportFn = createServerFn({ method: "POST" })
       pocs: string;
       pdfPath: string;
       imagePaths: string[];
+      studentCount: number;
       sanctionPhotoPath?: string | null;
       videoLink?: string | null;
     }) => input,
@@ -189,9 +190,30 @@ export const submitEventReportFn = createServerFn({ method: "POST" })
       _image_paths: data.imagePaths,
       _sanction_photo_path: data.sanctionPhotoPath ?? null,
       _video_link: data.videoLink ?? null,
+      _student_count: data.studentCount,
     });
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Until the student_count migration is applied, keep the old 7-arg RPC working
+      // by recording the exact student count in the report description.
+      const missingSignature =
+        error.code === "42883" ||
+        error.code === "PGRST202" ||
+        /Could not find the function|does not exist/i.test(error.message);
+      if (!missingSignature) throw new Error(error.message);
+
+      const fallback = await context.supabase.rpc("submit_event_report", {
+        _booking_id: data.bookingId,
+        _description: `${data.description.trim()}\n\nExact number of students: ${data.studentCount}`,
+        _pocs: data.pocs,
+        _pdf_path: data.pdfPath,
+        _image_paths: data.imagePaths,
+        _sanction_photo_path: data.sanctionPhotoPath ?? null,
+        _video_link: data.videoLink ?? null,
+      });
+      if (fallback.error) throw new Error(fallback.error.message);
+      return fallback.data as unknown as { ok: boolean; report_id: string };
+    }
     return result as unknown as { ok: boolean; report_id: string };
   });
 

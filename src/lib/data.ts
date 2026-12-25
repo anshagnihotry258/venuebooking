@@ -48,6 +48,7 @@ export type EventReportRow = {
   pocs: string;
   pdf_path: string | null;
   image_paths: string[];
+  student_count?: number | null;
   sanction_photo_path: string | null;
   video_link: string | null;
   cancellation_phrase: string | null;
@@ -102,8 +103,10 @@ const BOOKING_SELECT =
 const BOOKING_SELECT_FALLBACK =
   "id,organization_id,booking_group_id,purpose,date,start_time,end_time,status,event_done,permission_signed,requires_report,organizations(name,abbreviation,category),booking_venues(venues(id,code))";
 
+// Use "*" so the query never asks for columns missing on an older database
+// (e.g. student_count before its migration); it picks them up automatically once added.
 const REPORT_SELECT =
-  "id,booking_id,booking_group_id,organization_id,club_name,event_name,submission_type,description,pocs,pdf_path,image_paths,sanction_photo_path,video_link,cancellation_phrase,status,admin_notes,reviewed_by,reviewed_at,created_at,updated_at,organizations(name,abbreviation,category),bookings(date,start_time,end_time,status,booking_venues(venues(id,code)))";
+  "*,organizations(name,abbreviation,category),bookings(date,start_time,end_time,status,booking_venues(venues(id,code)))";
 
 export function useVenues() {
   return useQuery({

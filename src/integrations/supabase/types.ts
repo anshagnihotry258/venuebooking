@@ -121,6 +121,7 @@ export type Database = {
           organization_id: string
           pdf_path: string | null
           pocs: string
+          student_count: number | null
           reviewed_at: string | null
           reviewed_by: string | null
           sanction_photo_path: string | null
@@ -143,6 +144,7 @@ export type Database = {
           organization_id: string
           pdf_path?: string | null
           pocs?: string
+          student_count?: number | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           sanction_photo_path?: string | null
@@ -165,6 +167,7 @@ export type Database = {
           organization_id?: string
           pdf_path?: string | null
           pocs?: string
+          student_count?: number | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           sanction_photo_path?: string | null

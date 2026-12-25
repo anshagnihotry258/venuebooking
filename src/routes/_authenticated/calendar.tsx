@@ -66,8 +66,8 @@ function CalendarPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
-        <Card className="w-fit">
+      <div className="grid gap-6 lg:grid-cols-[30%_minmax(0,1fr)]">
+        <Card className="w-full">
           <CardContent className="pt-6">
             <Calendar
               mode="single"
@@ -77,7 +77,8 @@ function CalendarPage() {
               modifiersClassNames={{
                 booked: "font-semibold underline decoration-primary decoration-2",
               }}
-              className={cn("pointer-events-auto p-3")}
+              classNames={{ root: "w-full" }}
+              className={cn("pointer-events-auto w-full p-3 [--cell-size:1.9rem]")}
             />
           </CardContent>
         </Card>

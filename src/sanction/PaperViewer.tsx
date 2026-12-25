@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 type Props = { url: string; singlePage?: boolean };
 
-export function PaperViewer({ url, singlePage = false }: Props) {
+export const PaperViewer = memo(function PaperViewer({ url, singlePage = false }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [displayedUrl, setDisplayedUrl] = useState(url);
   const [displayedNumPages, setDisplayedNumPages] = useState(0);
@@ -69,6 +69,7 @@ export function PaperViewer({ url, singlePage = false }: Props) {
       {/* Currently visible PDF layer */}
       <Document
         file={displayedUrl}
+        suspense={false}
         onLoadSuccess={({ numPages: count }) => setDisplayedNumPages(count)}
         loading={
           <div className="flex h-full items-center justify-center">
@@ -101,6 +102,7 @@ export function PaperViewer({ url, singlePage = false }: Props) {
         >
           <Document
             file={pendingUrl}
+            suspense={false}
             onLoadSuccess={({ numPages: count }) => {
               setPendingNumPages(count);
               renderedPagesRef.current = new Set();
@@ -126,6 +128,6 @@ export function PaperViewer({ url, singlePage = false }: Props) {
       )}
     </div>
   );
-}
+});
 
 export default PaperViewer;

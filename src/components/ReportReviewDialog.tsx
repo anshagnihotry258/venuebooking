@@ -193,6 +193,18 @@ export function ReportReviewDialog({
               </div>
             </div>
 
+            {/* Exact student count */}
+            {report.student_count != null ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground uppercase">
+                  Exact Number of Students
+                </Label>
+                <div className="rounded-md border border-border bg-muted/30 p-3 text-sm font-semibold">
+                  {report.student_count.toLocaleString()} students
+                </div>
+              </div>
+            ) : null}
+
             {/* Video link */}
             {report.video_link ? (
               <div className="space-y-1.5">

@@ -61,6 +61,7 @@ export function countWords(text: string): number {
 }
 
 export const MIN_REPORT_WORDS = 100;
+export const MIN_REPORT_IMAGES = 4;
 export const REPORT_BUCKET = "event-reports";
 
 export const ADMIN_CONTACT_NAME = "Ansh";
