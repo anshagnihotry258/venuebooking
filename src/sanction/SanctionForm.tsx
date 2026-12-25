@@ -100,7 +100,7 @@ export function SanctionForm({
   }
 
   return (
-    <div className="relative w-full font-serif text-black">
+    <div className="sanction-sheet relative w-full font-serif text-black">
       {/* Header */}
       <div className="mb-8 flex flex-row items-center justify-between gap-4">
         <div className="flex-grow text-center">

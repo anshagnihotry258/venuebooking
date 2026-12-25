@@ -644,6 +644,503 @@
   outline-offset: 2px;
 }
 
+/* 7th theme: Neobrutalism (hot yellow paper, cobalt + pink, thick ink outlines, hard offset shadows) */
+.theme-neobrutal {
+  --nb-ink: oklch(0.17 0.015 80);
+  --nb-paper: oklch(0.955 0.092 95);
+  --nb-soft-paper: oklch(0.975 0.05 95);
+  --radius: 0.25rem;
+  --background: oklch(0.955 0.092 95);
+  --foreground: oklch(0.17 0.015 80);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.015 80);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.015 80);
+  --primary: oklch(0.5 0.235 270);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.9 0.17 95);
+  --secondary-foreground: oklch(0.17 0.015 80);
+  --muted: oklch(0.94 0.04 95);
+  --muted-foreground: oklch(0.32 0.018 80);
+  --accent: oklch(0.82 0.17 350);
+  --accent-foreground: oklch(0.17 0.015 80);
+  --destructive: oklch(0.5 0.225 27);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.45 0.14 152);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.86 0.17 88);
+  --warning-foreground: oklch(0.17 0.015 80);
+  --border: oklch(0.17 0.015 80);
+  --input: oklch(0.17 0.015 80);
+  --ring: oklch(0.55 0.22 262);
+  --chart-1: oklch(0.5 0.235 270);
+  --chart-2: oklch(0.82 0.17 350);
+  --chart-3: oklch(0.58 0.16 150);
+  --chart-4: oklch(0.86 0.17 88);
+  --chart-5: oklch(0.17 0.015 80);
+  --sidebar: oklch(0.17 0.015 80);
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.9 0.17 95);
+  --sidebar-primary-foreground: oklch(0.17 0.015 80);
+  --sidebar-accent: oklch(0.3 0.02 80);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0);
+  --sidebar-ring: oklch(0.9 0.17 95);
+  --font-display: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+}
+
+.theme-neobrutal body {
+  background-color: var(--nb-paper);
+  background-image: radial-gradient(oklch(0.17 0.015 80 / 0.16) 1.3px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+
+.theme-neobrutal .glass-app {
+  background-color: transparent;
+}
+
+.theme-neobrutal h1,
+.theme-neobrutal h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+
+/* The sanction editor is a paper sheet: keep its serif letterhead like the PDF */
+.theme-neobrutal .sanction-sheet :where(h1, h2, h3) {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Header + navigation */
+.theme-neobrutal .glass-header {
+  background-color: oklch(1 0 0);
+  border-bottom: 3px solid var(--nb-ink);
+  box-shadow: 0 4px 0 0 var(--nb-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.theme-neobrutal .glass-header > div:first-child {
+  height: 5px;
+  background: var(--primary);
+}
+
+.theme-neobrutal .glass-header-brand {
+  background-color: var(--primary);
+  border-bottom: 3px solid var(--nb-ink);
+  box-shadow: 0 4px 0 0 var(--nb-ink), 0 7px 0 0 var(--accent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.theme-neobrutal .glass-header-brand + .tricolor-rule,
+.theme-neobrutal .tricolor-rule {
+  height: 5px;
+  border-bottom: 3px solid var(--nb-ink);
+  background: var(--accent);
+}
+
+.theme-neobrutal .glass-header nav a {
+  border-radius: 0.4rem;
+  color: var(--nb-ink);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px transparent;
+}
+
+.theme-neobrutal .glass-header nav a:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 0 0 2px var(--nb-ink);
+}
+
+.theme-neobrutal .glass-header nav a[data-status="active"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 800;
+  box-shadow:
+    inset 0 0 0 2px var(--nb-ink),
+    2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-header button {
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.4rem;
+  background-color: oklch(1 0 0);
+  color: var(--nb-ink);
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-header button:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-neobrutal .glass-header-brand button {
+  background-color: var(--secondary);
+  color: var(--nb-ink);
+  border: 2px solid var(--nb-ink);
+  box-shadow: 3px 3px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-header-brand button:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-neobrutal .glass-nav {
+  background-color: oklch(1 0 0);
+  border-top: 3px solid var(--nb-ink);
+  border-bottom: 3px solid var(--nb-ink);
+  box-shadow: 0 4px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-header nav.glass-nav a {
+  margin-bottom: 4px;
+}
+
+/* Status banner sits directly below the app header */
+.theme-neobrutal .glass-app > div.border-b {
+  border-bottom: 3px solid var(--nb-ink);
+}
+
+/* Buttons: chunky ink outline + hard offset shadow that presses in on click */
+.theme-neobrutal .neo-button {
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.4rem;
+  background-color: oklch(1 0 0);
+  color: var(--nb-ink);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 0 var(--nb-ink);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.theme-neobrutal .neo-button.bg-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-neobrutal .neo-button.bg-destructive {
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.theme-neobrutal .neo-button.bg-secondary {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.theme-neobrutal .neo-button.bg-background {
+  background-color: oklch(1 0 0);
+  color: var(--nb-ink);
+}
+
+.theme-neobrutal .neo-button.bg-blue-600 {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-neobrutal .neo-button:hover:not(:disabled) {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .neo-button.bg-destructive:hover:not(:disabled) {
+  background-color: oklch(0.43 0.2 27);
+  color: oklch(1 0 0);
+}
+
+.theme-neobrutal .neo-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 var(--nb-ink);
+}
+
+/* Calendar cells keep the grid calm; only selected/range days get the pop */
+.theme-neobrutal [data-slot="calendar"] .neo-button {
+  border-radius: 0.35rem;
+}
+
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-day] {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--nb-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-day]:hover:not(:disabled) {
+  border-color: var(--nb-ink);
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  transform: none;
+  box-shadow: none;
+}
+
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-day]:active:not(:disabled) {
+  transform: none;
+}
+
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-selected-single="true"],
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-selected-single="true"]:hover:not(:disabled),
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-range-start="true"],
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-range-end="true"] {
+  border-color: var(--nb-ink);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 800;
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-range-middle="true"],
+.theme-neobrutal [data-slot="calendar"] .neo-button[data-range-middle="true"]:hover:not(:disabled) {
+  border-color: transparent;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: none;
+}
+
+/* Cards, toolbars, panels, workspaces */
+.theme-neobrutal .glass-card {
+  background-color: oklch(1 0 0);
+  border: 3px solid var(--nb-ink);
+  border-radius: 0.5rem;
+  box-shadow: 6px 6px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-panel,
+.theme-neobrutal .glass-toolbar {
+  background-color: oklch(1 0 0);
+  border: 3px solid var(--nb-ink);
+  border-radius: 0.5rem;
+  box-shadow: 5px 5px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-well {
+  background-color: var(--nb-soft-paper);
+  border: 3px solid var(--nb-ink);
+  border-radius: 0.5rem;
+  box-shadow: 5px 5px 0 0 var(--nb-ink);
+}
+
+/* Floating layers */
+.theme-neobrutal .glass-dialog,
+.theme-neobrutal .glass-popover,
+.theme-neobrutal .glass-sheet,
+.theme-neobrutal .glass-toast {
+  background-color: oklch(1 0 0);
+  border: 3px solid var(--nb-ink);
+  border-radius: 0.5rem;
+  color: var(--nb-ink);
+  box-shadow: 8px 8px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-overlay {
+  background-color: oklch(0.17 0.015 80 / 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.theme-neobrutal .glass-dialog > button,
+.theme-neobrutal .glass-sheet > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.35rem;
+  background-color: oklch(1 0 0);
+  color: var(--nb-ink);
+  opacity: 1;
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .glass-dialog > button:hover,
+.theme-neobrutal .glass-sheet > button:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* Tabs */
+.theme-neobrutal .glass-tabs {
+  background-color: var(--nb-soft-paper);
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.45rem;
+}
+
+.theme-neobrutal .glass-tabs [role="tab"] {
+  border: 2px solid transparent;
+  border-radius: 0.3rem;
+  color: var(--nb-ink);
+  font-weight: 700;
+}
+
+.theme-neobrutal .glass-tabs [role="tab"]:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-neobrutal .glass-tabs [role="tab"][data-state="active"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--nb-ink);
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+/* Form controls: white fields, ink borders, hard shadows.
+   Sanction form cells keep their original paper-sheet look. */
+.theme-neobrutal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.sanction-sheet *),
+.theme-neobrutal textarea:not(.sanction-sheet *),
+.theme-neobrutal [role="combobox"]:not(.sanction-sheet *) {
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.4rem;
+  background-color: oklch(1 0 0);
+  color: var(--nb-ink);
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal input:not(.sanction-sheet *)::placeholder,
+.theme-neobrutal textarea:not(.sanction-sheet *)::placeholder {
+  color: oklch(0.4 0.02 80);
+}
+
+.theme-neobrutal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.sanction-sheet *):focus-visible,
+.theme-neobrutal textarea:not(.sanction-sheet *):focus-visible,
+.theme-neobrutal [role="combobox"]:not(.sanction-sheet *):focus-visible {
+  background-color: oklch(1 0 0);
+  box-shadow: 3px 3px 0 0 var(--nb-ink);
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.theme-neobrutal [role="checkbox"] {
+  border: 2px solid var(--nb-ink);
+  border-radius: 0.2rem;
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal [role="checkbox"][data-state="unchecked"] {
+  background-color: oklch(1 0 0);
+}
+
+.theme-neobrutal [role="checkbox"][data-state="checked"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-neobrutal [role="switch"] {
+  border: 2px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal [role="switch"][data-state="unchecked"] {
+  background-color: oklch(0.9 0.04 95);
+}
+
+.theme-neobrutal [role="switch"][data-state="checked"] {
+  background-color: var(--primary);
+}
+
+.theme-neobrutal [role="switch"] > span {
+  border: 2px solid var(--nb-ink);
+  background-color: oklch(1 0 0);
+}
+
+/* Badges + alerts */
+.theme-neobrutal .neo-badge {
+  border: 2px solid var(--nb-ink);
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 1.5px 1.5px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .neo-badge.bg-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-neobrutal .neo-badge.bg-secondary {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.theme-neobrutal .neo-badge.bg-destructive {
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.theme-neobrutal .neo-alert {
+  border: 3px solid var(--nb-ink);
+  border-radius: 0.5rem;
+  background-color: oklch(1 0 0);
+  box-shadow: 4px 4px 0 0 var(--nb-ink);
+}
+
+.theme-neobrutal .neo-alert.text-destructive {
+  background-color: oklch(0.97 0.025 25);
+}
+
+/* Tables */
+.theme-neobrutal .border {
+  border-width: 2px;
+  border-color: var(--nb-ink);
+}
+
+.theme-neobrutal thead tr {
+  background-color: var(--secondary);
+  border-bottom: 3px solid var(--nb-ink);
+}
+
+.theme-neobrutal thead th {
+  color: var(--nb-ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.theme-neobrutal tbody tr {
+  border-bottom: 2px solid oklch(0.17 0.015 80 / 0.25);
+}
+
+.theme-neobrutal tbody tr:hover {
+  background-color: oklch(0.975 0.055 95);
+}
+
+/* Footer */
+.theme-neobrutal footer {
+  background-color: oklch(1 0 0);
+  border-top: 3px solid var(--nb-ink);
+}
+
+/* Keyboard focus stays unmistakable everywhere */
+.theme-neobrutal :where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  [role="combobox"],
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="checkbox"],
+  [role="switch"],
+  [tabindex]
+):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

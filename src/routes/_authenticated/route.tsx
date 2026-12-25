@@ -27,11 +27,9 @@ type NavItem = { to: string; label: string };
 
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/book", label: "Book a Venue" },
   { to: "/availability", label: "Availability" },
+  { to: "/book", label: "Book a Venue" },
   { to: "/calendar", label: "Calendar" },
-  { to: "/my-bookings", label: "My Bookings" },
-  { to: "/reports", label: "Reports" },
   { to: "/sanction", label: "Sanction" },
   { to: "/account", label: "Account" },
 ];

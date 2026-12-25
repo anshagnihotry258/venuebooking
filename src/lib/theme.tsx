@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Check, Contrast, Landmark, Moon, Palette, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { Boxes, Check, Contrast, Landmark, Moon, Palette, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,9 +10,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export type Theme = "light" | "editorial" | "contrast" | "dark" | "emerald" | "glass";
+export type Theme =
+  | "light"
+  | "editorial"
+  | "contrast"
+  | "neobrutal"
+  | "dark"
+  | "emerald"
+  | "glass";
 
-const THEME_ORDER: Theme[] = ["light", "editorial", "contrast", "dark", "emerald", "glass"];
+const THEME_ORDER: Theme[] = [
+  "light",
+  "editorial",
+  "contrast",
+  "neobrutal",
+  "dark",
+  "emerald",
+  "glass",
+];
 const VALID_THEMES: readonly Theme[] = THEME_ORDER;
 const STORAGE_KEY = "pec-roombooking-theme";
 
@@ -31,6 +46,7 @@ function applyThemeClasses(theme: Theme) {
   root.classList.toggle("theme-glass", theme === "glass");
   root.classList.toggle("theme-editorial", theme === "editorial");
   root.classList.toggle("theme-contrast", theme === "contrast");
+  root.classList.toggle("theme-neobrutal", theme === "neobrutal");
 }
 
 function getInitialTheme(): Theme {
@@ -82,6 +98,7 @@ const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: "light", label: "Default", icon: Sun },
   { value: "editorial", label: "Institutional Editorial", icon: Landmark },
   { value: "contrast", label: "High Contrast", icon: Contrast },
+  { value: "neobrutal", label: "Neobrutalism", icon: Boxes },
   { value: "dark", label: "Dark", icon: Moon },
   { value: "emerald", label: "Graphite Emerald", icon: Palette },
   { value: "glass", label: "Glassmorphism", icon: Sparkles },
