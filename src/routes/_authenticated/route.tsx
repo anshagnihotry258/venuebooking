@@ -11,7 +11,6 @@ import { ADMIN_CONTACT_TEXT } from "@/lib/campus";
 import { useSession } from "@/lib/session";
 import { ThemeToggle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { ToggleButton } from "@/components/ui/toggle-button";
 
 
 export const Route = createFileRoute("/_authenticated")({
@@ -100,66 +99,38 @@ function AppShell() {
             ))}
           </nav>
 
-          {/* User box: username + logout */}
-          <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1 text-sm">
-            {session?.username ? (
-              <span className="font-medium text-foreground">
-                {session.username}
-              </span>
-            ) : null}
+          {/* Right actions: appearance + user box + mobile menu */}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ThemeToggle className="text-muted-foreground hover:bg-muted hover:text-foreground" />
+            <div className="hidden items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 text-xs sm:flex">
+              {session?.username ? (
+                <span className="font-semibold text-foreground">
+                  {session.username}
+                </span>
+              ) : null}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-6 rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Logout"
+                title="Logout"
+                onClick={signOut}
+              >
+                <LogOut className="size-3.5" />
+              </Button>
+            </div>
             <Button
               size="icon"
               variant="ghost"
-              className="p-1.5 rounded-md hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              aria-label="Logout"
-              onClick={signOut}
+              className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              aria-label="Toggle navigation"
+              onClick={() => setOpen((v) => !v)}
             >
-              <LogOut className="size-3.5" /> 
+              <Menu className="size-4" />
             </Button>
           </div>
-
-          {/* Theme toggle */}
-          <ThemeToggle className="ml-2" />
-
-          {/* UI options toggle button */}
-          <ToggleButton
-            aria-label="Show UI options"
-            className="ml-2"
-          />
-
-          {/* Mobile / tablet dropdown nav */}
-          <nav
-            className={cn(
-              "glass-nav border-t border-border bg-card px-3 py-2 lg:hidden",
-              open ? "block" : "hidden",
-            )}
-          >
-            <ul className="flex flex-col gap-0.5 text-sm">
-              {links.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    onClick={() => setOpen(false)}
-                    activeProps={{
-                      className: "bg-primary/10 text-primary font-semibold",
-                    }}
-                    className="block rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              <li className="mt-1 border-t border-border pt-1 sm:hidden">
-                <button
-                  onClick={signOut}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <LogOut className="size-3.5" /> Logout
-                </button>
-              </li>
-            </ul>
-          </nav>
         </div>
+        {/* Mobile / tablet dropdown nav */}
         <nav
           className={cn(
             "glass-nav border-t border-border bg-card px-3 py-2 lg:hidden",
