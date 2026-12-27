@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -44,10 +44,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <p className="text-xs tracking-wide text-muted-foreground uppercase">{label}</p>
-        <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
+    <Card className="border-t-2 border-t-primary/75 shadow-sm">
+      <CardContent className="px-5 py-4">
+        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          {label}
+        </p>
+        <p className="mt-1.5 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+          {value}
+        </p>
       </CardContent>
     </Card>
   );
@@ -114,17 +118,38 @@ function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {isAdmin
-            ? "Administrator dashboard"
-            : `Welcome, ${session?.organization?.abbreviation ?? ""}`}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {isAdmin
-            ? "Campus-wide visibility over every organization's bookings."
-            : session?.organization?.name}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            {isAdmin
+              ? "Administrator Dashboard"
+              : `Welcome, ${session?.organization?.abbreviation ?? ""}`}
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {isAdmin
+              ? "Campus-wide schedule, permissions, reports, and venue controls."
+              : session?.organization?.name}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to="/availability">Check Availability</Link>
+          </Button>
+          {isAdmin ? (
+            <>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/reports">Review Reports</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to="/all-bookings">Admin Console</Link>
+              </Button>
+            </>
+          ) : (
+            <Button asChild size="sm">
+              <Link to="/book">Book a Venue</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

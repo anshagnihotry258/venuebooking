@@ -53,11 +53,13 @@ function AppShell() {
 
   const links: NavItem[] = session?.isAdmin
     ? [
-        ...NAV.filter((link) => link.to !== "/my-bookings"),
+        ...NAV.filter((link) => link.to !== "/account"),
+        { to: "/reports", label: "Reports" },
         { to: "/club-status", label: "Club Status" },
         { to: "/all-bookings", label: "Admin Console" },
+        { to: "/account", label: "Account" },
       ]
-    : NAV.filter((link) => link.to !== "/reports");
+    : NAV;
 
   return (
     <div className="glass-app flex min-h-screen flex-col bg-background">
@@ -90,9 +92,9 @@ function AppShell() {
                 key={link.to}
                 to={link.to}
                 activeProps={{
-                  className: "bg-primary/10 text-primary font-semibold",
+                  className: "bg-primary text-primary-foreground font-semibold shadow-sm",
                 }}
-                className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground 2xl:px-2.5"
+                className="shrink-0 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-muted hover:text-foreground 2xl:px-2.5"
               >
                 {link.label}
               </Link>
@@ -175,12 +177,14 @@ function AppShell() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        <p>
-          Punjab Engineering College (Deemed to be University), Chandigarh · Office of Dean of
-          Student Affairs
-        </p>
-        <p className="mt-1 font-medium text-foreground/80">{ADMIN_CONTACT_TEXT}</p>
+      <footer className="border-t border-border bg-card/60 px-4 py-3 text-xs text-muted-foreground">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1 text-center sm:flex-row sm:text-left">
+          <p>
+            Punjab Engineering College (Deemed to be University), Chandigarh · Office of Dean of
+            Student Affairs
+          </p>
+          <p className="font-medium text-foreground/80">{ADMIN_CONTACT_TEXT}</p>
+        </div>
       </footer>
     </div>
   );
