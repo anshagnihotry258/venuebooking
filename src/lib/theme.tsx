@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Boxes, Check, Contrast, Landmark, Moon, Palette, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,19 +15,25 @@ export type Theme =
   | "light"
   | "editorial"
   | "contrast"
+  | "contrast-dark"
   | "neobrutal"
   | "dark"
   | "emerald"
-  | "glass";
+  | "emerald-light"
+  | "glass"
+  | "ocean";
 
 const THEME_ORDER: Theme[] = [
   "light",
   "editorial",
   "contrast",
+  "contrast-dark",
   "neobrutal",
   "dark",
   "emerald",
+  "emerald-light",
   "glass",
+  "ocean",
 ];
 const VALID_THEMES: readonly Theme[] = THEME_ORDER;
 const STORAGE_KEY = "pec-roombooking-theme";
@@ -41,12 +48,15 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyThemeClasses(theme: Theme) {
   const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark" || theme === "emerald");
+  root.classList.toggle("dark", theme === "dark" || theme === "emerald-light");
   root.classList.toggle("theme-emerald", theme === "emerald");
+  root.classList.toggle("theme-emerald-light", theme === "emerald-light");
   root.classList.toggle("theme-glass", theme === "glass");
   root.classList.toggle("theme-editorial", theme === "editorial");
   root.classList.toggle("theme-contrast", theme === "contrast");
+  root.classList.toggle("theme-contrast-dark", theme === "contrast-dark");
   root.classList.toggle("theme-neobrutal", theme === "neobrutal");
+  root.classList.toggle("theme-ocean", theme === "ocean");
 }
 
 function getInitialTheme(): Theme {
@@ -98,10 +108,13 @@ const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: "light", label: "Default", icon: Sun },
   { value: "editorial", label: "Institutional Editorial", icon: Landmark },
   { value: "contrast", label: "High Contrast", icon: Contrast },
+  { value: "contrast-dark", label: "High Contrast Dark", icon: Moon },
   { value: "neobrutal", label: "Neobrutalism", icon: Boxes },
   { value: "dark", label: "Dark", icon: Moon },
   { value: "emerald", label: "Graphite Emerald", icon: Palette },
+  { value: "emerald-light", label: "Emerald Light", icon: Leaf },
   { value: "glass", label: "Glassmorphism", icon: Sparkles },
+  { value: "ocean", label: "Ocean Blue", icon: Sun },
 ];
 
 export function ThemeToggle({ className }: { className?: string }) {

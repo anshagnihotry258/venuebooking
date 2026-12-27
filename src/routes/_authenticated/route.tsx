@@ -11,6 +11,7 @@ import { ADMIN_CONTACT_TEXT } from "@/lib/campus";
 import { useSession } from "@/lib/session";
 import { ThemeToggle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { ToggleButton } from "@/components/ui/toggle-button";
 
 
 export const Route = createFileRoute("/_authenticated")({
@@ -63,7 +64,7 @@ function AppShell() {
     <div className="glass-app flex min-h-screen flex-col bg-background">
       <header className="glass-header sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
         <div className="h-[3px] w-full bg-primary" />
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4">
+        <div className="flex h-14 max-w-[1600px] items-center gap-3 px-4">
           {/* Brand */}
           <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
             <img
@@ -99,35 +100,66 @@ function AppShell() {
             ))}
           </nav>
 
-          {/* Right actions */}
-          <div className="flex shrink-0 items-center gap-1.5">
-            <ThemeToggle className="text-muted-foreground hover:bg-muted hover:text-foreground" />
+          {/* User box: username + logout */}
+          <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1 text-sm">
             {session?.username ? (
-              <span className="hidden rounded-full border border-border bg-muted/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-foreground 2xl:inline-flex">
+              <span className="font-medium text-foreground">
                 {session.username}
               </span>
             ) : null}
             <Button
-              size="sm"
-              variant="ghost"
-              className="hidden h-8 px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"
-              onClick={signOut}
-            >
-              <LogOut className="mr-1.5 size-3.5" /> Logout
-            </Button>
-            <Button
               size="icon"
               variant="ghost"
-              className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
-              aria-label="Toggle navigation"
-              onClick={() => setOpen((v) => !v)}
+              className="p-1.5 rounded-md hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              aria-label="Logout"
+              onClick={signOut}
             >
-              <Menu className="size-4" />
+              <LogOut className="size-3.5" /> 
             </Button>
           </div>
-        </div>
 
-        {/* Mobile / tablet dropdown nav */}
+          {/* Theme toggle */}
+          <ThemeToggle className="ml-2" />
+
+          {/* UI options toggle button */}
+          <ToggleButton
+            aria-label="Show UI options"
+            className="ml-2"
+          />
+
+          {/* Mobile / tablet dropdown nav */}
+          <nav
+            className={cn(
+              "glass-nav border-t border-border bg-card px-3 py-2 lg:hidden",
+              open ? "block" : "hidden",
+            )}
+          >
+            <ul className="flex flex-col gap-0.5 text-sm">
+              {links.map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    onClick={() => setOpen(false)}
+                    activeProps={{
+                      className: "bg-primary/10 text-primary font-semibold",
+                    }}
+                    className="block rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              <li className="mt-1 border-t border-border pt-1 sm:hidden">
+                <button
+                  onClick={signOut}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <LogOut className="size-3.5" /> Logout
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
         <nav
           className={cn(
             "glass-nav border-t border-border bg-card px-3 py-2 lg:hidden",
