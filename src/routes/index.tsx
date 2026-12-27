@@ -81,7 +81,7 @@ function LoginPage() {
     try {
       const { error: signUpError } = await supabase.auth.signUp({
         email: usernameToEmail(regOrg),
-        password: regPassword.toLowerCase(),
+        password: regPassword,
         options: { data: { username: regOrg.toUpperCase() } },
       });
       if (signUpError) {
@@ -120,7 +120,7 @@ function LoginPage() {
     setLoading(true);
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: usernameToEmail(username),
-      password: password.toLowerCase(),
+      password,
     });
     setLoading(false);
     if (signInError) {

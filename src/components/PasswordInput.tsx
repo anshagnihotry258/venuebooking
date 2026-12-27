@@ -11,6 +11,9 @@ export function PasswordInput({ className, ...props }: Props) {
   return (
     <div className="relative">
       <Input
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         {...props}
         type={show ? "text" : "password"}
         className={cn("pr-10", className)}
